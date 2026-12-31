@@ -67,14 +67,19 @@
    "detail": "✔ 입금완료 0 ⏳ 미입금 1,035,900 📦 포장 1 / 84"
   },
   {
-   "step": "tab1 고객표: dispatch buttons + shared state",
+   "step": "tab1: 하단 버튼 = 정산서",
+   "ok": true,
+   "detail": "🖨 A4 📋 정산서"
+  },
+  {
+   "step": "tab1 고객표(하단 정산서): 발송 화면",
    "ok": true,
    "detail": ""
   },
   {
-   "step": "tab1: 하단 버튼 = 정산서",
+   "step": "tab1 고객표: 분류 칩(분류 전·미입금·보류·킵) 없음",
    "ok": true,
-   "detail": "🖨 A4 📋 정산서"
+   "detail": ""
   },
   {
    "step": "tab1 고객표: overflow 0",
@@ -82,9 +87,14 @@
    "detail": 0
   },
   {
-   "step": "tab1 고객표 pack toggle syncs back to tab2",
+   "step": "tab1 고객표: 펼치면 발송 완료 카드",
    "ok": true,
-   "detail": "pchk"
+   "detail": 29
+  },
+  {
+   "step": "tab2 수정 안 됨 (Test Customer 포장완료 유지)",
+   "ok": true,
+   "detail": "pchk on"
   },
   {
    "step": "tab3: renders",
@@ -175,6 +185,6 @@
   }
  ],
  "consoleErrors": [],
- "pass": 33,
+ "pass": 35,
  "fail": 0
 }
