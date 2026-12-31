@@ -22,6 +22,7 @@ python3 -m http.server 8931
 ## 다시 만들기
 - `fetch_snapshot.py` — Firestore 읽기 전용 스냅샷(GET만) → `seed/_raw_snapshot.json`
 - `build_seed.py` — 스냅샷 → `seed.js` (공개 저장소에 주소·전화가 올라가지 않게 택배 주소는 최근 4일 추가분만 포함 · 아침 8시 AI 체크 `sb_ai_tags` 는 최근 5일(12-27~)만, 메모는 '바트' 판정에 필요한 것만)
+  - `python3 build_seed.py --no-shots` = 입금/CS 스샷(base64) 빼고 만들기 (공개 주소에 계좌·입금자명이 남는 게 걸리면 이 옵션으로)
 
 ## 2번 아침포장 검증
 - `local_pk45.py` — 로컬 390×844 (도장 · 카뱅 · 썸네일 확대 · 📋 복사 · 🔍 검색 카드 · overflow 0)

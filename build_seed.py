@@ -5,10 +5,12 @@ Turns the read-only Firestore snapshot (seed/_raw_snapshot.json, GET-only) into 
 compact `seed.js` the test app loads as window.__DREAM_SEED__. The test app never
 talks to Firestore: everything lives in localStorage under dream_unified_test_v1_*.
 """
-import json, os, re, urllib.parse
+import json, os, re, sys, urllib.parse
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 RAW = os.path.join(HERE, 'seed', '_raw_snapshot.json')
+# 공개 저장소에 입금 슬립 사진(계좌·입금자명)까지 올릴지 — 빼려면 `python3 build_seed.py --no-shots`
+INCLUDE_SHOTS = '--no-shots' not in sys.argv
 
 
 def jl(v):
@@ -56,9 +58,10 @@ def main():
                         note = str(te.get('note') or '')
                         if re.search(r'바트|บาท|thb', note, re.I):
                             e2['note'] = note[:40]
-                        for f in ('payShots', 'csShots', 'payShot', 'csShot'):
-                            if te.get(f):
-                                e2[f] = te[f]
+                        if INCLUDE_SHOTS:
+                            for f in ('payShots', 'csShots', 'payShot', 'csShot'):
+                                if te.get(f):
+                                    e2[f] = te[f]
                         tags[tk] = e2
                     elif isinstance(te, str):
                         continue
