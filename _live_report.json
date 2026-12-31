@@ -1,0 +1,170 @@
+{
+ "url": "https://jiwoncap1516-creator.github.io/dream-unified-test/",
+ "steps": [
+  {
+   "step": "hub: 5 cards",
+   "ok": true,
+   "detail": 5
+  },
+  {
+   "step": "hub: overflow 0",
+   "ok": true,
+   "detail": 0
+  },
+  {
+   "step": "tab1: opened from hub card",
+   "ok": true,
+   "detail": "12/31 (목) 매출 1,027,900원 · 83건 · 28명 ≡ 메뉴"
+  },
+  {
+   "step": "tab1: overflow 0",
+   "ok": true,
+   "detail": 0
+  },
+  {
+   "step": "tab1: 판매 입력 adds row (+1)",
+   "ok": true,
+   "detail": "83->84 | 12/31 (목) 매출 1,035,900원 · 84건 · 29명 ≡ 메뉴"
+  },
+  {
+   "step": "tab1: recent list shows new row",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "step": "menu: ≡ 메뉴 opens hub",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "step": "tab2: new sale customer appears (shared store)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "step": "tab2: overflow 0",
+   "ok": true,
+   "detail": 0
+  },
+  {
+   "step": "tab2: pack toggle works",
+   "ok": true,
+   "detail": "cc packed"
+  },
+  {
+   "step": "tab2: pay toggle works",
+   "ok": true,
+   "detail": "포장완료 ✓ 틱톡 테스트고객 13,000원 총 1개 페이스북 Test Customer 🔍 📋 ✅ 입금완료 #87 8,000원 상품 8,000원 + 택배비 5,000원"
+  },
+  {
+   "step": "tab1 KPI reflects tab2 toggles (입금완료 1 · 포장 1/N)",
+   "ok": true,
+   "detail": "✔ 입금완료 1 ⏳ 미입금 1,027,900 📦 포장 1 / 84"
+  },
+  {
+   "step": "tab1 고객표: dispatch buttons + shared state",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "step": "tab1 고객표: overflow 0",
+   "ok": true,
+   "detail": 0
+  },
+  {
+   "step": "tab1 고객표 pack toggle syncs back to tab2",
+   "ok": true,
+   "detail": "cc"
+  },
+  {
+   "step": "tab3: renders",
+   "ok": true,
+   "detail": 0
+  },
+  {
+   "step": "tab3: 보드에 추가 adds item",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "step": "tab3: AI 엑셀 sheet shows added item",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "step": "tab3: 오늘 송장 등록 완료 toggles",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "step": "tab4: CS board renders (0 today · chips)",
+   "ok": true,
+   "detail": 0
+  },
+  {
+   "step": "tab4: 지난 CS 보관함 opens",
+   "ok": true,
+   "detail": 17
+  },
+  {
+   "step": "tab5: staff sees lock panel",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "step": "tab5: wrong PIN rejected",
+   "ok": true,
+   "detail": "비밀번호가 맞지 않아요"
+  },
+  {
+   "step": "tab5: owner mode shows calendar & totals",
+   "ok": true,
+   "detail": 31
+  },
+  {
+   "step": "tab5: owner overflow 0",
+   "ok": true,
+   "detail": 0
+  },
+  {
+   "step": "tab5: date click shows day line",
+   "ok": true,
+   "detail": "📆 12/28 (월) · 131건 · 손님 35명 · 입금완료 0건 · 총 1,163,700원"
+  },
+  {
+   "step": "tab5: second date shows range total",
+   "ok": true,
+   "detail": "📆 12/28 ~ 12/30 기간 매출 · 301건 · 손님 92명 상품 3,300,500원 + 택배비 440,000원 = 3,740,500원"
+  },
+  {
+   "step": "tab5: 셀러 정산 보드 sheet",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "step": "settings: test copy info + reset button",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "step": "settings: 사본 초기화 restores snapshot",
+   "ok": true,
+   "detail": "83 == 83"
+  },
+  {
+   "step": "all screens horizontal overflow = 0",
+   "ok": true,
+   "detail": {
+    "hub": 0,
+    "tab1": 0,
+    "tab2": 0,
+    "tab3": 0,
+    "tab4": 0,
+    "tab5": 0
+   }
+  }
+ ],
+ "consoleErrors": [],
+ "pass": 31,
+ "fail": 0
+}

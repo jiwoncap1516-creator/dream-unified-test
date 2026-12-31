@@ -1,0 +1,138 @@
+{
+ "steps": [
+  {
+   "step": "tab2: v45 카드 렌더",
+   "ok": true,
+   "detail": 29
+  },
+  {
+   "step": "tab2: 상단줄(📦 아침포장 · 검색 · ☰ 메뉴)",
+   "ok": true,
+   "detail": [
+    "드림택배",
+    "직원",
+    "오늘 12/31 (목)"
+   ]
+  },
+  {
+   "step": "tab2: 포장 합계줄",
+   "ok": true,
+   "detail": "포장 29명 · 상품 84개 · 총 1,180,900원\n📅 12/31 (목)"
+  },
+  {
+   "step": "tab2: overflow 0",
+   "ok": true,
+   "detail": 0
+  },
+  {
+   "step": "tab2 12/30: 도장(입금완료·발송/킵/바트)",
+   "ok": true,
+   "detail": 16
+  },
+  {
+   "step": "tab2 12/30: 🏦 카뱅 확인 줄",
+   "ok": true,
+   "detail": 11
+  },
+  {
+   "step": "tab2 12/30: 스샷 썸네일",
+   "ok": true,
+   "detail": 7
+  },
+  {
+   "step": "tab2 12/30: overflow 0",
+   "ok": true,
+   "detail": 0
+  },
+  {
+   "step": "🔍 아이콘 X 좌표 고정",
+   "ok": true,
+   "detail": [
+    301
+   ]
+  },
+  {
+   "step": "썸네일 탭 → 확대 라이트박스",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "step": "확대 닫기",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "step": "📋 복사 → 토스트",
+   "ok": true,
+   "detail": "📋 복사됨! / คัดลอกแล้ว!"
+  },
+  {
+   "step": "🔍 → 검색 결과 화면",
+   "ok": true,
+   "detail": "검색 결과 1명\n\"Nut Nutthaya\"\n✕ 닫기"
+  },
+  {
+   "step": "검색: 구매기록 박스",
+   "ok": true,
+   "detail": 1
+  },
+  {
+   "step": "검색: 정산서 상자 없음",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "step": "검색: overflow 0",
+   "ok": true,
+   "detail": 0
+  },
+  {
+   "step": "✕ 닫기 → 카드 목록 복귀",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "step": "검색창 입력 → 결과",
+   "ok": true,
+   "detail": "검색 결과 1명\n\"Meaw\"\n✕ 닫기"
+  },
+  {
+   "step": "포장완료 체크 토글",
+   "ok": true,
+   "detail": "pchk on"
+  },
+  {
+   "step": "hub: overflow 0",
+   "ok": true,
+   "detail": 0
+  },
+  {
+   "step": "tab1: overflow 0",
+   "ok": true,
+   "detail": 0
+  },
+  {
+   "step": "tab3: overflow 0",
+   "ok": true,
+   "detail": 0
+  },
+  {
+   "step": "tab4: overflow 0",
+   "ok": true,
+   "detail": 0
+  },
+  {
+   "step": "tab5: overflow 0",
+   "ok": true,
+   "detail": 0
+  },
+  {
+   "step": "tab1: 하단 버튼 = 정산서",
+   "ok": true,
+   "detail": "🖨 A4 📋 정산서"
+  }
+ ],
+ "consoleErrors": [],
+ "pass": 25,
+ "fail": 0
+}

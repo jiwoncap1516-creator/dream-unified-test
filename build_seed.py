@@ -5,7 +5,7 @@ Turns the read-only Firestore snapshot (seed/_raw_snapshot.json, GET-only) into 
 compact `seed.js` the test app loads as window.__DREAM_SEED__. The test app never
 talks to Firestore: everything lives in localStorage under dream_unified_test_v1_*.
 """
-import json, os, urllib.parse
+import json, os, re, urllib.parse
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 RAW = os.path.join(HERE, 'seed', '_raw_snapshot.json')
@@ -39,6 +39,30 @@ def main():
             v = jl(d.get('v'))
             if v is not None:
                 kv[k] = v
+        elif k == 'sb_ai_tags':
+            # 아침 8시 AI 체크(sb_ai_tags) — 2번 아침포장 카드의 도장 · 카뱅 확인 · 스샷 썸네일용
+            # 공개 테스트 저장소라 최근 5일(12-27~) 항목만 · 메모는 '바트' 판정에 필요한 것만 남긴다
+            v = jl(d.get('v'))
+            if isinstance(v, dict):
+                tags = {}
+                for tk, te in v.items():
+                    if isinstance(te, dict):
+                        td = str(te.get('date') or '')[:10]
+                        if not td or td < '2026-12-27':
+                            continue
+                        e2 = {x: te[x] for x in ('tag', 'delivery', 'cs', 'keep', 'payStatus',
+                                                 'shipIntent', 'depositName', 'date', 'tt')
+                              if x in te}
+                        note = str(te.get('note') or '')
+                        if re.search(r'바트|บาท|thb', note, re.I):
+                            e2['note'] = note[:40]
+                        for f in ('payShots', 'csShots', 'payShot', 'csShot'):
+                            if te.get(f):
+                                e2[f] = te[f]
+                        tags[tk] = e2
+                    elif isinstance(te, str):
+                        continue
+                kv['sb_ai_tags'] = tags
 
     keep = []
     for x in raw.get('sales_keep', []):

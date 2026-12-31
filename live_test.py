@@ -79,20 +79,23 @@ def main():
         step("tab2: overflow 0", overflow(pg) <= 0, overflow(pg))
         pg.screenshot(path=str(SHOTS / "live_tab2_390.png"))
 
-        # ── tab2 toggles on the new customer ───────────────
-        card = pg.locator('.cc', has_text="Test Customer").first
-        card.locator('.pkring').click()
-        pg.wait_for_timeout(300)
-        card = pg.locator('.cc', has_text="Test Customer").first
-        step("tab2: pack toggle works", "packed" in (card.get_attribute("class") or ""), card.get_attribute("class"))
-        card.locator('.badge').click()
-        pg.wait_for_timeout(300)
-        card = pg.locator('.cc', has_text="Test Customer").first
-        step("tab2: pay toggle works", "입금완료" in card.inner_text(), card.inner_text().replace("\n", " ")[:120])
+        # ── tab2 toggles on the new customer (v45 카드) ─────
+        card = pg.locator('.v35-pcard', has_text="Test Customer").first
+        card.locator('.pchk').click()
+        pg.wait_for_timeout(400)
+        card = pg.locator('.v35-pcard', has_text="Test Customer").first
+        step("tab2: 포장완료 체크 토글", "on" in (card.locator('.pchk').get_attribute("class") or ""), card.locator('.pchk').get_attribute("class"))
+        # 🔍 → 그 손님 검색 카드 → ✕ 닫기
+        card.locator('.pc-find').click()
+        pg.wait_for_timeout(500)
+        step("tab2: 🔍 검색 결과 카드", "검색 결과" in pg.inner_text("#screen") and pg.locator(".v40-card").count() >= 1, "")
+        step("tab2: 🔍 카드에 정산서 상자 없음", "정산서" not in pg.inner_text(".v40-res"), "")
+        pg.click('[data-act="v40clear"]')
+        pg.wait_for_timeout(400)
         pg.screenshot(path=str(SHOTS / "live_tab2_after_toggle_390.png"))
 
         # ── back to tab1 → verify sync ─────────────────────
-        pg.click('.packtop .menub[data-v="hub"]')
+        pg.click('.pk45 .v35-xbtn')
         pg.wait_for_timeout(300)
         pg.click('.mcard[data-v="tab1"]')
         pg.wait_for_timeout(400)
@@ -103,6 +106,7 @@ def main():
         pg.wait_for_timeout(400)
         cust_txt = pg.inner_text("#screen")
         step("tab1 고객표: dispatch buttons + shared state", "정산서" in cust_txt and "발송요청" in cust_txt and "입금완료" in cust_txt, "")
+        step("tab1: 하단 버튼 = 정산서", "정산서" in pg.inner_text(".botbar"), pg.inner_text(".botbar").replace("\n", " "))
         step("tab1 고객표: overflow 0", overflow(pg) <= 0, overflow(pg))
         pg.screenshot(path=str(SHOTS / "live_tab1_cust_390.png"))
         # toggle unpack from 고객표 → tab2 check
@@ -113,11 +117,11 @@ def main():
         pg.wait_for_timeout(250)
         pg.click('.mcard[data-v="tab2"]')
         pg.wait_for_timeout(400)
-        c2 = pg.locator('.cc', has_text="Test Customer").first
-        step("tab1 고객표 pack toggle syncs back to tab2", "packed" not in (c2.get_attribute("class") or ""), c2.get_attribute("class"))
+        c2 = pg.locator('.v35-pcard', has_text="Test Customer").first
+        step("tab1 고객표 pack toggle syncs back to tab2", "on" not in (c2.locator('.pchk').get_attribute("class") or ""), c2.locator('.pchk').get_attribute("class"))
 
         # ── 3. 택배입력 ─────────────────────────────────────
-        pg.click('.packtop .menub[data-v="hub"]')
+        pg.click('.pk45 .v35-xbtn')
         pg.wait_for_timeout(250)
         pg.click('.mcard[data-v="tab3"]')
         pg.wait_for_timeout(400)
