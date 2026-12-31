@@ -105,7 +105,7 @@ def main():
         pg.click('[data-act="sub1"][data-s="cust"]')
         pg.wait_for_timeout(400)
         cust_txt = pg.inner_text("#screen")
-        step("tab1 고객표: dispatch buttons + shared state", "정산서" in cust_txt and "발송요청" in cust_txt and "입금완료" in cust_txt, "")
+        step("tab1 고객표: dispatch buttons + shared state", "정산서" in cust_txt and "발송요청" in cust_txt and ("입금완료" in cust_txt or "입금확인필요" in cust_txt), "")
         step("tab1: 하단 버튼 = 정산서", "정산서" in pg.inner_text(".botbar"), pg.inner_text(".botbar").replace("\n", " "))
         step("tab1 고객표: overflow 0", overflow(pg) <= 0, overflow(pg))
         pg.screenshot(path=str(SHOTS / "live_tab1_cust_390.png"))

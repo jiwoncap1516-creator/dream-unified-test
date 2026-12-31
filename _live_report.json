@@ -47,24 +47,34 @@
    "detail": 0
   },
   {
-   "step": "tab2: pack toggle works",
+   "step": "tab2: 포장완료 체크 토글",
    "ok": true,
-   "detail": "cc packed"
+   "detail": "pchk on"
   },
   {
-   "step": "tab2: pay toggle works",
+   "step": "tab2: 🔍 검색 결과 카드",
    "ok": true,
-   "detail": "포장완료 ✓ 틱톡 테스트고객 13,000원 총 1개 페이스북 Test Customer 🔍 📋 ✅ 입금완료 #87 8,000원 상품 8,000원 + 택배비 5,000원"
+   "detail": ""
+  },
+  {
+   "step": "tab2: 🔍 카드에 정산서 상자 없음",
+   "ok": true,
+   "detail": ""
   },
   {
    "step": "tab1 KPI reflects tab2 toggles (입금완료 1 · 포장 1/N)",
    "ok": true,
-   "detail": "✔ 입금완료 1 ⏳ 미입금 1,027,900 📦 포장 1 / 84"
+   "detail": "✔ 입금완료 0 ⏳ 미입금 1,035,900 📦 포장 1 / 84"
   },
   {
    "step": "tab1 고객표: dispatch buttons + shared state",
    "ok": true,
    "detail": ""
+  },
+  {
+   "step": "tab1: 하단 버튼 = 정산서",
+   "ok": true,
+   "detail": "🖨 A4 📋 정산서"
   },
   {
    "step": "tab1 고객표: overflow 0",
@@ -74,7 +84,7 @@
   {
    "step": "tab1 고객표 pack toggle syncs back to tab2",
    "ok": true,
-   "detail": "cc"
+   "detail": "pchk"
   },
   {
    "step": "tab3: renders",
@@ -165,6 +175,6 @@
   }
  ],
  "consoleErrors": [],
- "pass": 31,
+ "pass": 33,
  "fail": 0
 }
