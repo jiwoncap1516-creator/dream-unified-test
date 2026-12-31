@@ -108,6 +108,7 @@
     recLimit: 8,
     csFilter: 'all',
     csArch: false,
+    csQ: '',
     calMonth: { y: parts(TODAY).y, m: parts(TODAY).m },
     sheetCal: { y: parts(TODAY).y, m: parts(TODAY).m },
     rangeA: null,
@@ -379,9 +380,9 @@
   /* ── 8. 화면: 메인 허브 (≡ 메뉴) ──────────────────────────── */
   var ICONS = { 1: '<svg viewBox="0 0 24 24" width="21" height="21"><rect x="3" y="12" width="4" height="9" rx="1.4" fill="#14B8A6"/><rect x="10" y="7" width="4" height="14" rx="1.4" fill="#22B8A2"/><rect x="17" y="3" width="4" height="18" rx="1.4" fill="#0F9D8A"/></svg>', 2: '📦', 3: '✍️', 4: '💬', 5: '📈' };
   function viewHub() {
+    /* 2026-12-31: 아래 3개 알약(킵·발송요청·보관함)과 중복 합계 카드 제거 — 날짜 헤더 + 1~5 카드만 */
     var d = state.date, st = dayStats(d);
     var csN = csOnDay(d).filter(function (c) { return !csDone(c); }).length;
-    var sumTotal = st.groups.reduce(function (a, g) { return a + g.total; }, 0);
     var html = headerHTML() + calbarHTML();
     html += '<nav class="menu" aria-label="1~5 메뉴">';
     html += hubCard(1, ICONS[1], t('hub1'), tf('hub1s', st.n), st.n + t('itemsN'));
@@ -390,13 +391,6 @@
     html += hubCard(4, ICONS[4], t('hub4'), tf('hub4s', csN), csN + t('itemsN'));
     html += '<button class="mcard" data-act="go" data-v="tab5"><span class="mnum">5</span><span class="mtx"><span class="mt1"><span class="em">' + ICONS[5] + '</span><b>' + t('hub5') + '</b></span><span class="mt2">' + t('hub5s') + '</span></span>' + (SET.owner ? '<span class="mlock open">🔓 ' + t('owner') + '</span>' : '<span class="mlock">🔒 ' + t('owner') + '</span>') + '<span class="mgo">›</span></button>';
     html += '</nav>';
-    html += '<div class="pills">'
-      + '<button class="pill" data-act="hubpill" data-p="keep"><span>🔖</span>킵 <span style="font-family:var(--thai);font-weight:800">ฝากเก็บ</span></button>'
-      + '<button class="pill" data-act="hubpill" data-p="ship"><span>🚚</span>발송요청 <span style="font-family:var(--thai);font-weight:800">ขอส่ง</span></button>'
-      + '<button class="pill" data-act="hubpill" data-p="box"><span>📁</span>보관함 <span style="font-family:var(--thai);font-weight:800">คลัง</span></button>'
-      + '</div>';
-    html += '<div class="sumcard"><div class="s1">' + t('today') + ' ' + mdLabel(d) + ' · 이 날짜 것만</div>'
-      + '<div class="s2">포장 <span class="g">' + st.cust + '명</span> · 상품 ' + st.n + '개 · 총 <span class="g">' + won(sumTotal) + '</span></div></div>';
     return html;
   }
   function hubCard(n, icon, title, sub, cnt) {
@@ -419,7 +413,7 @@
     html += '<div class="seg"><button class="segb' + (state.sub1 === 'summary' ? ' on' : '') + '" data-act="sub1" data-s="summary">📊 ' + esc(t('sum')) + '</button><button class="segb' + (state.sub1 === 'cust' ? ' on' : '') + '" data-act="sub1" data-s="cust">📋 ' + esc(t('cust')) + '</button></div>';
     html += calbarHTML();
     html += state.sub1 === 'summary' ? tab1Summary(st) : tab1Cust(st);
-    html += '<div style="height:64px"></div><div class="botbar"><button class="bb-ghost" data-act="a4">🖨 ' + t('a4') + '</button><button class="bb-main" data-act="sub1" data-s="cust">📋 ' + esc(t('packlist')) + '</button></div>';
+    html += '<div style="height:64px"></div><div class="botbar has-fix"><button class="bb-ghost" data-act="a4">🖨 ' + t('a4') + '</button><button class="bb-main" data-act="sub1" data-s="cust">📋 ' + esc(t('packlist')) + '</button></div>';
     return html;
   }
   function tab1Summary(st) {
@@ -1048,7 +1042,7 @@
   }
   function viewTab2() {
     var html = headerHTML() + calbarHTML() + '<div class="pk45">' + pkHeadHTML() + '<div id="pkBody">' + pkBodyHTML() + '</div></div>';
-    html += '<div style="height:8px"></div>';
+    html += '<div class="fixpad"></div>';
     return html;
   }
   function pkBodyHTML() {
@@ -1390,7 +1384,7 @@
     });
     html += '</section>';
     var done = !!(D.dkv.t3done || {})[state.date];
-    html += '<div style="height:64px"></div><div class="botbar"><button class="bb-main bb-dark" data-act="shipdone">' + (done ? '✓ 오늘 송장 등록 완료됨' : '✅ 오늘 송장 등록 완료') + '</button><button class="bb-ghost" data-act="excel">🤖 AI 엑셀 만들기</button></div>';
+    html += '<div style="height:64px"></div><div class="botbar has-fix"><button class="bb-main bb-dark" data-act="shipdone">' + (done ? '✓ 오늘 송장 등록 완료됨' : '✅ 오늘 송장 등록 완료') + '</button><button class="bb-ghost" data-act="excel">🤖 AI 엑셀 만들기</button></div>';
     return html;
   }
   function addParcel() {
@@ -1436,18 +1430,56 @@
     return 'contact';
   }
   var CS_TYPES = [['all', '전체', ''], ['mistake', '오배송', '#D9534F'], ['refund', '환불', '#C9952B'], ['contact', '배송 연락', '#14B8A6'], ['exchange', '교환', '#0F9D8A']];
+  function csDt(c) { return String(c.csAt || '').slice(5, 16).replace('T', ' '); }
+  function csTypeName(c) { return (CS_TYPES.find(function (x) { return x[0] === csType(c); }) || ['', 'CS'])[1]; }
+  function csDoneBtn(c) {
+    var done = csDone(c);
+    return '<button class="tbtn2' + (done ? ' on' : '') + '" style="margin-left:auto" data-act="csdone" data-id="' + esc(c.id) + '">' + (done ? '✓ 완료됨' : '완료') + '</button>';
+  }
   function csItemHTML(c) {
     var done = csDone(c);
-    return '<div class="csitem' + (done ? ' done' : '') + '"><div class="h"><b>' + esc(c.fb || c.name || '-') + '</b><span class="dt">' + esc((c.csAt || '').slice(5, 16).replace('T', ' ')) + '</span></div>'
+    return '<div class="csitem' + (done ? ' done' : '') + '"><div class="h"><b>' + esc(c.fb || c.name || '-') + '</b><span class="dt">' + esc(csDt(c)) + '</span></div>'
       + '<div class="msg">' + esc(c.issue || '') + '</div>'
-      + '<div class="ft"><span class="chip soft">' + esc((CS_TYPES.find(function (x) { return x[0] === csType(c); }) || ['', 'CS'])[1]) + '</span>'
+      + '<div class="ft"><span class="chip soft">' + esc(csTypeName(c)) + '</span>'
       + (c.amount ? '<span class="chip soft">' + won(c.amount) + '</span>' : '')
-      + '<button class="tbtn2' + (done ? ' on' : '') + '" style="margin-left:auto" data-act="csdone" data-id="' + esc(c.id) + '">' + (done ? '✓ 완료됨' : '완료') + '</button></div></div>';
+      + csDoneBtn(c) + '</div></div>';
   }
-  function viewTab4() {
+  /* 🔍 이름 검색 — 오늘 CS 뿐 아니라 지난 CS 보관함(완료·과거 17건)까지 전체 CS 에서 찾는다 (2026-12-31) */
+  function csHay(c) {
+    return [c.fb, c.name, c.tt, c.issue, c.raw, c.note, c.phone, c.id].join(' ').toLowerCase();
+  }
+  function csSearchList(q) {
+    var ql = String(q || '').trim().toLowerCase();
+    if (!ql) return [];
+    return D.cs.filter(function (c) { return csHay(c).indexOf(ql) >= 0; })
+      .sort(function (a, b) { return String(b.csAt || '').localeCompare(String(a.csAt || '')); });
+  }
+  function csSearchItemHTML(c) {
+    var done = csDone(c);
+    return '<div class="csitem csres' + (done ? ' done' : '') + '">'
+      + '<div class="h"><b>' + esc(c.fb || c.name || '-') + '</b><span class="cs-dateb">📅 ' + esc(csDt(c)) + '</span></div>'
+      + '<div class="msg">' + esc(c.issue || '') + '</div>'
+      + '<div class="ft"><span class="chip soft">' + esc(csTypeName(c)) + '</span>'
+      + '<span class="cs-st' + (done ? ' ok' : '') + '">' + (done ? '✓ 완료' : '⏳ 미완료') + '</span>'
+      + (c.important ? '<span class="cs-st imp">⭐ 중요</span>' : '')
+      + (c.amount ? '<span class="chip soft">' + won(c.amount) + '</span>' : '')
+      + csDoneBtn(c) + '</div></div>';
+  }
+  function csSearchBoxHTML() {
+    return '<label class="cs-sbox" role="search"><span class="ico" aria-hidden="true">🔍</span>'
+      + '<input id="csQ" type="search" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" value="' + esc(state.csQ || '') + '" placeholder="이름 검색" aria-label="CS 이름 검색">'
+      + '<button type="button" class="cs-sx" data-act="csclear" aria-label="검색 지우기">✕</button></label>';
+  }
+  function csBodyHTML() {
     var d = state.date;
-    var html = headerHTML() + calbarHTML();
-    html += '<div class="titlebar"><h2>💬 ' + esc(t('cs')) + '</h2><button class="menub big" data-act="go" data-v="hub">≡ 메뉴</button></div>';
+    var q = String(state.csQ || '').trim();
+    if (q) {
+      var found = csSearchList(q);
+      var h = '<div class="cs-top cs-top-q"><b>🔍 ‘' + esc(q) + '’ 검색 결과 <em>' + found.length + '건</em></b><span class="cw">전체 CS ' + D.cs.length + '</span></div>';
+      h += found.length ? found.map(csSearchItemHTML).join('') : '<div class="cs-empty">‘' + esc(q) + '’ 검색 결과가 없어요</div>';
+      return h;
+    }
+    var html = '';
     var todayCs = csOnDay(d);
     var carry = D.cs.filter(function (c) { return isoDateOf(c.csAt) < d && !csDone(c) && c.important === true; });
     var open = todayCs.filter(function (c) { return !csDone(c); });
@@ -1461,9 +1493,18 @@
     if (!shown.length) html += '<div class="cs-empty">중요 CS가 없어요</div>';
     else shown.forEach(function (c) { html += csItemHTML(c); });
     html += '<div class="noticebox">🌅 놓친 중요 CS는 아침 8시 보고에서 따로 알려드려요<small>일반 CS · 지난 건은 화면에 안 띄우고 보관함에만 저장돼요</small></div>';
-    // archive
-    var arch = D.cs.filter(function (c) { return isoDateOf(c.csAt) < d || csDone(c); }).sort(function (a, b) { return String(b.csAt || '').localeCompare(String(a.csAt || '')); });
-    html += '<div style="height:64px"></div><div class="botbar"><button class="bb-ghost" style="flex:1" data-act="csarch">📁 지난 CS 보관함 (' + arch.length + ')</button><button class="bb-main" data-act="go" data-v="hub">≡ 메뉴</button></div>';
+    return html;
+  }
+  function csRepaint() {
+    var b = $('#csBody'); if (!b) return;
+    b.innerHTML = csBodyHTML();
+  }
+  function viewTab4() {
+    /* 2026-12-31: 왼쪽 '지난 CS 보관함' 버튼 삭제(≡ 메뉴는 전 탭 공통 하단 오른쪽 고정) · 제목 옆 🔍 이름 검색 추가 */
+    var html = headerHTML() + calbarHTML();
+    html += '<div class="titlebar cs-titlebar"><h2>💬 ' + esc(t('cs')) + '</h2>' + csSearchBoxHTML() + '</div>';
+    html += '<div class="cs-body" id="csBody">' + csBodyHTML() + '</div>';
+    html += '<div class="fixpad"></div>';
     return html;
   }
 
@@ -2010,7 +2051,7 @@
     html += '<div class="modebar"><div class="mtxt">🔓 <b>사장님 모드</b> — 매출 · 셀러 실적까지 보여요</div><button class="obtn" data-act="lockbtn">🔒 잠금</button></div>';
     html += '<div class="rv" id="rvRoot">' + rvTodayCard() + rvCalCard() + rvDetailCard() + rvWkCard() + rvFeeCard() + rvOldFold() + '</div>';
     html += '<div style="height:96px"></div>';
-    html += '<div class="botbar"><button class="bb-ghost' + (RV.undo.length ? '' : ' rv-undo-off') + '" data-act="rvundo">↶ 되돌리기</button><button class="bb-main bb-dark" data-act="sellerboard">📋 셀러 정산 보드</button></div>';
+    html += '<div class="botbar has-fix"><button class="bb-ghost' + (RV.undo.length ? '' : ' rv-undo-off') + '" data-act="rvundo">↶ 되돌리기</button><button class="bb-main bb-dark" data-act="sellerboard">📋 셀러 정산 보드</button></div>';
     return html;
   }
   function viewTab5Locked() {
@@ -2283,7 +2324,9 @@
       default: state.view = 'hub'; html = viewHub();
     }
     var screen = $('#screen');
-    screen.innerHTML = '<div class="wrap' + (state.view === 'hub' ? ' hub' : '') + '">' + html + '</div>';
+    /* 전 탭(1~5) 공통 — 스크롤해도 화면 아래 오른쪽에 고정된 ≡ 메뉴 (허브에서는 숨김) */
+    var fixmenu = state.view !== 'hub' ? '<button type="button" class="menub fixmenu" data-act="go" data-v="hub" aria-label="1~5 메뉴">≡ 메뉴</button>' : '';
+    screen.innerHTML = '<div class="wrap' + (state.view === 'hub' ? ' hub' : '') + '">' + html + fixmenu + '</div>';
     state._rendered = state.view;
     if (prevView === state.view) window.scrollTo(0, sy); else window.scrollTo(0, 0);
     if (activeId) { var el = document.getElementById(activeId); if (el && el.focus) { try { el.focus(); } catch (e) {} } }
@@ -2393,6 +2436,12 @@
       case 'shipdone': { var n = D.items.filter(function (x) { return isoDateOf(x.addedAt) === state.date; }).length; D.dkv.t3done[state.date] = Date.now(); save('dkv'); toast('✅ 오늘 송장 ' + n + '건 등록 완료로 표시했어요 (테스트 사본)'); render(); break; }
       case 'excel': openExcelT3(); break;
       case 'csf': state.csFilter = el.getAttribute('data-t'); render(); break;
+      case 'csclear': {
+        state.csQ = ''; var ci0 = $('#csQ'); if (ci0) ci0.value = '';
+        csRepaint();
+        setTimeout(function () { var ci = $('#csQ'); if (ci) { try { ci.focus({ preventScroll: true }); } catch (e) {} } }, 20);
+        break;
+      }
       case 'csdone': { var cid = el.getAttribute('data-id'); var c = D.cs.find(function (x) { return x.id === cid; }); if (c) { var cur = csDone(c); D.dkv.csdone[cid] = cur ? 0 : Date.now(); save('dkv'); var inSheet = !!$('#modalRoot').innerHTML; render(); if (inSheet) openCsArchive(); } break; }
       case 'csarch': openCsArchive(); break;
       case 'hubpill': openHubPill(el.getAttribute('data-p')); break;
@@ -2532,6 +2581,7 @@
     else if (id === 't3fb') state.t3.fb = el.value;
     else if (id === 't3text') state.t3.text = el.value;
     else if (id === 'sndQ') { state.c1q = el.value; sndRepaint(); }
+    else if (id === 'csQ') { state.csQ = el.value; csRepaint(); }
     else if (id === 'pkQ') {
       state.q = el.value;
       pkRepaint();

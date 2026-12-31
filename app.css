@@ -273,6 +273,24 @@ svg { display: block; }
 .csitem .msg { font-size: 12.5px; font-weight: 700; line-height: 1.4; color: var(--ink); }
 .csitem .ft { display: flex; align-items: center; gap: 6px; }
 .csitem.done { opacity: .55; }
+/* ── 4번 CS 보드 · 🔍 이름 검색 (전체 CS — 지난 CS 보관함 포함, 2026-12-31) ── */
+.cs-titlebar h2 { flex: 0 0 auto; max-width: 56%; }
+.cs-body { display: flex; flex-direction: column; gap: 9px; }
+.cs-sbox { flex: 1 1 0; min-width: 0; height: 38px; padding: 0 4px 0 9px; border-radius: 13px; display: flex; align-items: center; gap: 5px; background: #FFFFFF; border: 1.5px solid #9FE3D3; box-shadow: 0 6px 14px -10px rgba(15,130,112,.45); }
+.cs-sbox:focus-within { border-color: #12A08C; box-shadow: 0 0 0 3px rgba(18,160,140,.16); }
+.cs-sbox .ico { flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; font-size: 13px; line-height: 1; }
+.cs-sbox input { flex: 1 1 auto; min-width: 0; width: 100%; height: 34px; border: 0; outline: 0; background: transparent; padding: 0; font-size: 13px; font-weight: 800; color: #142E2A; }
+.cs-sbox input::placeholder { color: #6E958E; font-weight: 800; opacity: 1; }
+.cs-sbox input::-webkit-search-cancel-button,
+.cs-sbox input::-webkit-search-decoration { -webkit-appearance: none; appearance: none; display: none; }
+.cs-sx { display: none; flex: 0 0 auto; width: 26px; height: 26px; padding: 0; border-radius: 50%; border: 0; background: #EAF7F4; color: #327A70; font-size: 11px; font-weight: 900; align-items: center; justify-content: center; }
+.cs-sbox input:not(:placeholder-shown) + .cs-sx { display: inline-flex; }
+.cs-top-q b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.csitem .cs-dateb { margin-left: auto; flex: 0 0 auto; height: 24px; padding: 0 8px; border-radius: 999px; background: #E3F5F1; border: 1.5px solid #B3E5DB; color: #0F8E7C; font-size: 11px; font-weight: 900; display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; }
+.cs-st { height: 24px; padding: 0 8px; border-radius: 999px; display: inline-flex; align-items: center; font-size: 11px; font-weight: 900; white-space: nowrap; background: #FBF2DC; border: 1px solid #EBD7A6; color: #8A6515; }
+.cs-st.ok { background: #DDF4EF; border-color: #9FDFD2; color: #0B7A66; }
+.cs-st.imp { background: #FDECEA; border-color: #F3C6C2; color: #C64B47; }
+.csitem.csres .ft { flex-wrap: wrap; gap: 5px 6px; }
 
 /* ── 5번 매출·셀러 ────────────────────────────────────────── */
 .lockpanel { background: #fff; border: 1.5px dashed var(--mint-line2); border-radius: 22px; padding: 30px 18px; display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; box-shadow: var(--shadow); }
@@ -313,6 +331,15 @@ svg { display: block; }
 .bb-ghost { flex: 0.82 1 0; border: 1.5px solid var(--mint-line); background: #fff; color: var(--ink); }
 .bb-main { flex: 1.18 1 0; border: 0; background: linear-gradient(160deg, #22B8A2, #0F9D8A); color: #fff; box-shadow: 0 8px 16px -10px rgba(10,130,112,.9); }
 .bb-dark { background: linear-gradient(160deg, #178F7E, #0B6A5B); }
+
+/* ── 전 탭(1~5) 공통 · 화면 아래 오른쪽 고정 ≡ 메뉴 (2026-12-31) ──
+   · position: fixed 라서 어디까지 스크롤해도 늘 같은 자리(아래 오른쪽)에 남는다.
+   · 하단 바가 있는 탭(1·3·5)은 .botbar.has-fix 로 오른쪽 자리를 비워 준다.
+   · 하단 바가 없는 탭(2·4)은 .fixpad 만큼 아래 여백을 두어 마지막 카드가 가리지 않는다. */
+.fixmenu { position: fixed; right: max(12px, calc(50% - 215px + 12px)); bottom: calc(10px + env(safe-area-inset-bottom, 0px)); z-index: 30; height: 48px; padding: 0 15px; border-radius: 14px; font-size: 14.5px; letter-spacing: -.3px; box-shadow: 0 10px 20px -10px rgba(10,130,112,.95), inset 0 1px 0 rgba(255,255,255,.32); }
+.fixmenu:active { transform: translateY(1px); }
+.botbar.has-fix { padding-right: calc(12px + 68px + 8px); }
+.fixpad { height: 62px; }
 
 /* ── 시트/모달 ────────────────────────────────────────────── */
 .ov { position: fixed; inset: 0; background: rgba(10,40,36,.42); z-index: 60; display: flex; align-items: flex-end; justify-content: center; }
