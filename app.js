@@ -1366,7 +1366,7 @@
   /* 🔍 택배 보드 검색 (2027-01-01 지원님 지시)
      · 탭 3 맨 위 검색 막대는 직원·사장님 모두 보인다
      · 검색어가 있으면 전체 보관 주소 136명에서 이름·페북·틱톡·전화·주소·우편번호·메모 전부로 찾아 두 모드 모두 보여 준다
-     · 검색어가 없을 때 → 사장님: 고른 날짜(state.date)에 추가된 주소만 / 직원: 📋 택배 보드 통째로 숨김 */
+     · 검색어가 없을 때 → 직원·사장님 모두 📋 택배 보드 통째로 숨김 ("그냥 검색시만 나오게") */
   function t3Hay(it) {
     return [it.name, it.fb, it.tt, it.phone, it.address, it.zip, it.msg, it.note, it.memo, it.jibun, it.raw].join(' ').toLowerCase();
   }
@@ -1384,10 +1384,7 @@
       var body = found.length ? found.map(t3ItemHTML).join('') : '<div class="rec-empty">‘' + esc(q) + '’ 검색 결과가 없어요</div>';
       return '<section class="v2card t3-board"><div class="ch"><span>🔍 ‘' + esc(q) + '’ 검색 결과</span><span class="r" style="margin-left:auto">' + found.length + '명 · 전체 ' + its.length + '명</span></div>' + body + '</section>';
     }
-    if (!SET.owner) return '';
-    var today = its.filter(function (it) { return isoDateOf(it.addedAt) === state.date; });
-    var body2 = today.length ? today.map(t3ItemHTML).join('') : '<div class="rec-empty">' + mdLabel(state.date) + '에 추가된 주소가 없어요</div>';
-    return '<section class="v2card t3-board"><div class="ch"><span>📋 택배 보드</span><span class="r" style="margin-left:auto">오늘 추가 ' + today.length + '명 · 전체 ' + its.length + '명</span></div>' + body2 + '</section>';
+    return '';   /* 검색어 없음 → 직원·사장님 상관없이 기본 화면에서 📋 택배 보드 숨김 */
   }
   function t3Repaint() {
     var b = $('#t3Results'); if (!b) return;
