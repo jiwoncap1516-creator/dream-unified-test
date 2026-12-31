@@ -101,24 +101,25 @@ def main():
         pg.wait_for_timeout(400)
         kpi1 = pg.inner_text(".split")
         step("tab1 KPI reflects tab2 toggles (입금완료 1 · 포장 1/N)", "입금완료" in kpi1 and "1 /" in kpi1.replace("\n", " "), kpi1.replace("\n", " "))
-        # 고객표
-        pg.click('[data-act="sub1"][data-s="cust"]')
-        pg.wait_for_timeout(400)
-        cust_txt = pg.inner_text("#screen")
-        step("tab1 고객표: dispatch buttons + shared state", "정산서" in cust_txt and "발송요청" in cust_txt and ("입금완료" in cust_txt or "입금확인필요" in cust_txt), "")
+        # 고객표 = 발송 화면 (2026-12-31 · 하단 📋 정산서도 같은 화면으로)
         step("tab1: 하단 버튼 = 정산서", "정산서" in pg.inner_text(".botbar"), pg.inner_text(".botbar").replace("\n", " "))
+        pg.click('.botbar [data-act="sub1"][data-s="cust"]')
+        pg.wait_for_timeout(400)
+        cust_flat = " ".join(pg.inner_text("#screen").split())
+        step("tab1 고객표(하단 정산서): 발송 화면", "모두선택" in cust_flat and "일괄 AI 대행발송" in cust_flat and "발송 완료" in cust_flat and "다시 보내기" in cust_flat, "")
+        step("tab1 고객표: 분류 칩(분류 전·미입금·보류·킵) 없음", all(x not in cust_flat for x in ["분류 전", "보류·킵", "미입금"]), "")
         step("tab1 고객표: overflow 0", overflow(pg) <= 0, overflow(pg))
         pg.screenshot(path=str(SHOTS / "live_tab1_cust_390.png"))
-        # toggle unpack from 고객표 → tab2 check
-        card1 = pg.locator('.cc', has_text="Test Customer").first
-        card1.locator('[data-act="pk"]').click()
-        pg.wait_for_timeout(300)
+        if pg.locator("#sndSentBar").count():
+            pg.click("#sndSentBar"); pg.wait_for_timeout(400)
+        step("tab1 고객표: 펼치면 발송 완료 카드", pg.locator(".snd-card").count() > 0 and pg.locator(".snd-edit").count() > 0, pg.locator(".snd-card").count())
+        # tab2 그대로 확인 (1번에서 포장을 건드리지 않았으니 Test Customer 포장완료 유지)
         pg.click('.slimbar .menub[data-v="hub"]')
         pg.wait_for_timeout(250)
         pg.click('.mcard[data-v="tab2"]')
         pg.wait_for_timeout(400)
         c2 = pg.locator('.v35-pcard', has_text="Test Customer").first
-        step("tab1 고객표 pack toggle syncs back to tab2", "on" not in (c2.locator('.pchk').get_attribute("class") or ""), c2.locator('.pchk').get_attribute("class"))
+        step("tab2 수정 안 됨 (Test Customer 포장완료 유지)", "on" in (c2.locator('.pchk').get_attribute("class") or ""), c2.locator('.pchk').get_attribute("class"))
 
         # ── 3. 택배입력 ─────────────────────────────────────
         pg.click('.pk45 .v35-xbtn')

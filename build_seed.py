@@ -115,11 +115,27 @@ def main():
         if isinstance(r, dict):
             daylog.append({'date': r.get('date'), 'savedAt': r.get('savedAt'), 'count': len(r.get('items') or [])})
 
+    # ── AI 대행발송 큐 (ai_send_queue · 읽기 전용) ──
+    # 1번 고객 분류표의 발송 상태(발송완료/발송실패/발송대기) 표시에만 쓴다.
+    # 정산서 본문(text · 계좌 포함)은 싣지 않고 상태·사유·금액만 남긴다.
+    aiq = []
+    for d in raw.get('ai_send_queue', []):
+        if not isinstance(d, dict):
+            continue
+        e = {k: d[k] for k in ('key', 'date', 'status', 'failReason', 'cand', 'total', 'subtotal',
+                               'shipFee', 'nos', 'count', 'sig', 'fb', 'tt', 'updatedAt',
+                               'sentAt', 'failedAt') if k in d}
+        if isinstance(d.get('items'), list):
+            e['items'] = [{k: it.get(k) for k in ('id', 'no', 'amount', 'refundAmount') if k in it}
+                          for it in d['items'] if isinstance(it, dict)]
+        if e.get('key'):
+            aiq.append(e)
+
     seed = {
         'meta': {
             'fetchedAt': raw.get('fetchedAt'),
             'source': 'shops/dream-sales + shops/dream-delivery (읽기 전용 스냅샷 사본)',
-            'counts': {'sales': len(sales), 'keep': len(keep), 'items': len(items), 'cs': len(cs)},
+            'counts': {'sales': len(sales), 'keep': len(keep), 'items': len(items), 'cs': len(cs), 'aiq': len(aiq)},
         },
         'sales': sales,
         'kv': kv,
@@ -128,6 +144,7 @@ def main():
         'cs': cs,
         'dkv': dkv,
         'daylog': daylog,
+        'aiSend': aiq,
     }
     out = os.path.join(HERE, 'seed.js')
     with open(out, 'w', encoding='utf-8') as f:

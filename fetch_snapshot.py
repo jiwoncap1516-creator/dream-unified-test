@@ -76,6 +76,7 @@ def main():
         ('deliv_cs', 'shops/dream-delivery/cs'),
         ('deliv_daylog', 'shops/dream-delivery/daylog'),
         ('deliv_kv', 'shops/dream-delivery/kv'),
+        ('ai_send_queue', 'shops/dream-sales/ai_send_queue'),
     ]:
         out[name] = dump(tok, path)
         print(name, len(out[name]))

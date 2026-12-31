@@ -54,6 +54,7 @@
     lsSetRaw('p30', p30);
     lsSetRaw('dkv', { csdone: {}, t3done: {}, daylog_index: (SEED.dkv && SEED.dkv['fbcs_daylog_index']) || [], cs_ids: (SEED.dkv && SEED.dkv['fbcs_cs_ids']) || [] });
     lsSetRaw('daylog', SEED.daylog || []);
+    lsSetRaw('aiq', seedAiq());
   }
   var D = null;
   function loadDB() {
@@ -71,6 +72,8 @@
     };
     D.dkv.csdone = D.dkv.csdone || {};
     D.dkv.t3done = D.dkv.t3done || {};
+    D.aiq = lsGetRaw('aiq');
+    if (!D.aiq) { D.aiq = seedAiq(); lsSetRaw('aiq', D.aiq); }
   }
   function save(key) { lsSetRaw(key, D[key]); PKC = null; }
 
@@ -95,6 +98,11 @@
     date: TODAY,
     sub1: 'summary',
     q: '',
+    c1q: '',
+    aiFilter: 'all',
+    v45Open: false,
+    sel: {},
+    editCust: '',
     form: { no: '', tt: '', fb: '', amt: '', autoNo: true, seller: 's1' },
     edit: null,
     recLimit: 8,
@@ -118,6 +126,7 @@
   function setDate(ds) {
     state.date = ds;
     state.rangeA = null; state.rangeB = null;
+    state.aiFilter = 'all'; state.v45Open = false; state.sel = {};
     try { sessionStorage.setItem('dut_d', ds); } catch (e) {}
   }
 
@@ -154,7 +163,59 @@
     t3: ['택배입력', 'กรอกพัสดุ', 'Parcel Input'],
     cs: ['CS 보드', 'ตรวจ CS', 'CS Board'],
     a4: ['A4', 'A4', 'A4'],
-    packlist: ['정산서', 'ใบสรุปยอด', 'Statement']
+    packlist: ['정산서', 'ใบสรุปยอด', 'Statement'],
+    /* ── 1번 고객표 = 발송 화면 (실제 dream-sales 발송 화면과 같은 문구) ── */
+    snd_selall: ['모두선택', 'เลือกทั้งหมด', 'Select all'],
+    snd_bulkpre: ['🤖 선택 ', '🤖 เลือก ', '🤖 Send '],
+    snd_bulkunit: ['명', ' คน', ''],
+    snd_bulkpost: [' 일괄 AI 대행발송', ' ส่งด้วย AI ทั้งหมด', ' selected via AI'],
+    snd_search: ['이름 · 틱톡 · 페이스북 · 번호 검색', 'ค้นหาชื่อ · TikTok · Facebook · รหัสสินค้า', 'Name · TikTok · Facebook · item no.'],
+    snd_chip_all: ['전체', 'ทั้งหมด', 'All'],
+    snd_chip_sent: ['✅ 발송완료', '✅ ส่งแล้ว', '✅ Sent'],
+    snd_chip_failed: ['⚠ 발송실패', '⚠ ส่งไม่สำเร็จ', '⚠ Failed'],
+    snd_chip_queued: ['⏳ 발송대기', '⏳ รอส่ง', '⏳ Queued'],
+    snd_sum_aria: ['AI 발송 결과 요약', 'สรุปผลการส่งด้วย AI', 'AI send result summary'],
+    snd_unsent_n: ['⚠️ 미전송 {n}명', '⚠️ ยังไม่ส่ง {n} คน', '⚠️ Not sent {n}'],
+    snd_unsent_sub: ['맨 위에 모아 둠', 'รวมไว้ด้านบน', 'Moved to top'],
+    snd_sent_n: ['✅ 발송 완료 {n}명', '✅ ส่งแล้ว {n} คน', '✅ Sent {n}'],
+    snd_sent_sub: ['접어 둠', 'พับเก็บไว้', 'Collapsed'],
+    snd_sentbar: ['✅ 발송 완료 ({n}명)', '✅ ส่งแล้ว ({n} คน)', '✅ Sent ({n})'],
+    snd_open: ['펼치기 ▾', 'กางออก ▾', 'Expand ▾'],
+    snd_close: ['접기 ▴', 'พับเก็บ ▴', 'Collapse ▴'],
+    snd_badge_fail: ['발송 실패', 'ส่งไม่สำเร็จ', 'Send failed'],
+    snd_badge_cand: ['후보 선택 필요', 'ต้องเลือกห้องแชท', 'Pick a chat'],
+    snd_r_noroom: ['방 못 찾음', 'ไม่พบห้องแชท', 'Chat not found'],
+    snd_r_noroom_desc: ['페북 채널에서 방을 찾지 못했어요', 'ไม่พบห้องแชทในช่อง Facebook', 'Could not find the chat in Facebook'],
+    snd_r_limit: ['24시간 제한', 'จำกัด 24 ชั่วโมง', '24h limit'],
+    snd_r_limit_desc: ['페북 메시지 제한에 걸려 있어요', 'ติดข้อจำกัดการส่งข้อความของ Facebook', 'Facebook message limit is active'],
+    snd_r_left: ['방 나감', 'ออกจากห้องแล้ว', 'Left the chat'],
+    snd_r_left_desc: ['손님이 채팅방을 나갔어요', 'ลูกค้าออกจากห้องแชทแล้ว', 'The customer left the chat'],
+    snd_r_cand_n: ['동명이인 {n}명', 'ชื่อซ้ำ {n} คน', 'Same name {n}'],
+    snd_r_cand_desc: ['같은 이름 방 {n}개 중에서 골라 주세요', 'เลือกจากห้องที่ชื่อเหมือนกัน {n} ห้อง', 'Pick one of the {n} same-name chats'],
+    snd_r_fail: ['발송 실패', 'ส่งไม่สำเร็จ', 'Send failed'],
+    snd_r_fail_desc: ['AI가 정산서를 보내지 못했어요', 'AI ส่งใบสรุปไม่สำเร็จ', 'AI could not send the summary'],
+    snd_resend: ['🔄 다시 보내기', '🔄 ส่งอีกครั้ง', '🔄 Send again'],
+    snd_pick: ['후보 선택', 'เลือกห้อง', 'Pick chat'],
+    snd_copy: ['📋 페북복사', '📋 คัดลอกส่ง FB', '📋 Copy FB'],
+    snd_copy_done: ['📋 페북 복사 완료 — 메신저에 붙여넣기 하세요', '📋 คัดลอกสำหรับ Facebook แล้ว — วางใน Messenger ได้เลย', '📋 Copied for Facebook — paste in Messenger'],
+    snd_hint: ['위 {u}명만 먼저 처리하면 나머지 {s}명은 이미 발송 완료예요', 'จัดการ {u} คนด้านบนก่อน อีก {s} คนส่งแล้ว', 'Handle the top {u} first — the other {s} are already sent'],
+    snd_hint_only: ['위 {u}명만 먼저 처리하면 돼요', 'จัดการ {u} คนด้านบนก่อนก็พอ', 'Just handle the top {u} first'],
+    snd_tt: ['틱톡', 'ติ๊กต็อก', 'TikTok'],
+    snd_fb: ['페이스북', 'เฟซบุ๊ก', 'Facebook'],
+    snd_cnt_pre: ['총', 'ทั้งหมด ', ''],
+    snd_cnt_unit: ['개', ' ชิ้น', ' items'],
+    snd_edit: ['수정', 'แก้ไข', 'Edit'],
+    snd_ship: ['택배비', 'ค่าจัดส่ง', 'Shipping'],
+    snd_zero: ['⚠️ 가격 확인', '⚠️ ตรวจราคา', '⚠️ Check price'],
+    snd_sel_aria: ['선택', 'เลือก', 'Select'],
+    snd_foot: ['{n}명 보임', 'แสดง {n} คน', '{n} shown'],
+    snd_empty: ['이 날짜에는 판매가 없어요', 'ไม่มีรายการขายในวันนี้', 'No sales this date'],
+    snd_shown0: ['조건에 맞는 손님이 없어요', 'ไม่มีลูกค้าที่ตรงกัน', 'No matching customers'],
+    snd_no_sel: ['선택된 고객이 없어요', 'ยังไม่ได้เลือก', 'No customer selected'],
+    snd_q_toast: ['⏳ AI 대행발송 대기열에 넣었어요 (테스트 사본)', '⏳ ใส่คิวส่งด้วย AI แล้ว (ฉบับทดสอบ)', '⏳ Added to the AI send queue (test copy)'],
+    snd_bulk_toast: ['⏳ {n}명 AI 대행발송 대기열에 넣었어요 (테스트 사본)', '⏳ ใส่คิวส่งด้วย AI {n} คนแล้ว (ฉบับทดสอบ)', '⏳ Added {n} to the AI send queue (test copy)'],
+    snd_pick_ttl: ['어느 방으로 보낼까요?', 'จะส่งเข้าห้องไหน?', 'Which chat should we send to?'],
+    snd_pick_sub: ['{name} · 같은 이름 방 {n}개', '{name} · ห้องชื่อซ้ำ {n} ห้อง', '{name} · {n} same-name chats']
   };
   function t(k) { var a = T[k]; return a ? (a[L === 'th' ? 1 : L === 'en' ? 2 : 0] || a[0]) : k; }
   function tf(k, n) { return t(k).replace('{n}', n); }
@@ -358,7 +419,7 @@
     html += '<div class="seg"><button class="segb' + (state.sub1 === 'summary' ? ' on' : '') + '" data-act="sub1" data-s="summary">📊 ' + esc(t('sum')) + '</button><button class="segb' + (state.sub1 === 'cust' ? ' on' : '') + '" data-act="sub1" data-s="cust">📋 ' + esc(t('cust')) + '</button>' + (SET.owner ? '<button class="segb" data-act="go" data-v="tab5">📈 ' + esc(t('salesTab')) + '</button>' : '') + '</div>';
     html += calbarHTML();
     html += state.sub1 === 'summary' ? tab1Summary(st) : tab1Cust(st);
-    html += '<div style="height:64px"></div><div class="botbar"><button class="bb-ghost" data-act="a4">🖨 ' + t('a4') + '</button><button class="bb-main" data-act="packtable">📋 ' + esc(t('packlist')) + '</button></div>';
+    html += '<div style="height:64px"></div><div class="botbar"><button class="bb-ghost" data-act="a4">🖨 ' + t('a4') + '</button><button class="bb-main" data-act="sub1" data-s="cust">📋 ' + esc(t('packlist')) + '</button></div>';
     return html;
   }
   function tab1Summary(st) {
@@ -418,44 +479,188 @@
     html += '</section>';
     return html;
   }
-  function tab1Cust(st) {
-    var gs = st.groups.slice().sort(function (a, b) {
-      return (a.packed ? 1 : 0) - (b.packed ? 1 : 0) || (a.paid ? 1 : 0) - (b.paid ? 1 : 0) || a.minNo - b.minNo;
-    });
-    var total = gs.reduce(function (a, g) { return a + g.total; }, 0);
-    var html = '<div class="psum"><b>' + t('members') + ' ' + gs.length + '명</b><span class="dot">·</span><span>총 ' + won(total) + '</span><span class="dt">📅 ' + mdLabel(st.d) + '</span></div>';
-    if (!gs.length) return html + '<div class="rec-empty">이 날짜에는 판매가 없어요</div>';
-    gs.forEach(function (g) { html += custCard(g, { tab1: true }); });
-    return html;
+  /* ── 9b. 1번 고객표 = 발송 화면 (2026-12-31 지원님 지시)
+     · 실제 dream-sales 고객 분류표의 발송 화면 구조 그대로 (민트-화이트 톤)
+     · 상단 툴바(모두선택 · 선택 N명 일괄 AI 대행발송 · 검색) → 발송 상태 칩
+     · 미전송(발송실패) 카드 맨 위 → ✅ 발송 완료 접힘 바 → 나머지 카드
+     · 분류 칩(분류 전·미입금·보류·킵)과 카드의 미입금/보류·킵 배지는 두지 않는다 */
+  function squash(s) { return String(s == null ? '' : s).toLowerCase().replace(/[\s\-_.·,:;'"!?()[\]\/]+/g, ''); }
+  function normKey(k) { return String(k || '').trim().toLowerCase(); }
+  function seedAiq() {
+    var m = {};
+    (SEED.aiSend || []).forEach(function (e) { if (e && e.key) m[normKey(e.key)] = e; });
+    return m;
   }
-  function custCard(g, opts) {
-    opts = opts || {};
-    var k = esc(g.key);
-    var html = '<article class="cc' + (g.packed ? ' packed' : '') + '" data-k="' + k + '"><div class="cc-top">';
-    if (opts.pack) html += '<div class="pkcol"><span>포장완료</span><button class="pkring' + (g.packed ? ' on' : '') + '" data-act="pk" data-k="' + k + '" aria-label="포장완료 전환">✓</button></div>';
-    html += '<div class="cc-name"><span class="ttc">틱톡</span><b>' + esc(g.tt || '-') + '</b></div><b class="cc-amt">' + won(g.total) + '</b></div>';
-    html += '<div class="chips"><span class="chip n">총 ' + g.items.length + '개</span><span class="chip fb"><span class="fbc">페이스북</span> ' + esc(g.fb || '-') + '</span>' + (g.ship ? '<span class="chip ship">🚚 발송요청</span>' : '');
-    if (opts.tab1) html += '<button class="badge ' + (g.paid ? 'ok' : 'warn') + '" data-act="pay" data-k="' + k + '">' + (g.paid ? '✅ 입금완료' : '⚠️ 입금확인필요') + '</button>';
-    html += '</div>';
-    html += '<div class="cc-tools">';
-    html += '<button class="tbtn2 icon" data-act="cinfo" data-k="' + k + '" aria-label="고객 정보">🔍</button>';
-    html += '<button class="tbtn2 icon" data-act="cpfb" data-k="' + k + '" aria-label="페북 아이디 복사">📋</button>';
-    if (opts.tab1) {
-      html += '<button class="tbtn2" data-act="cpsettle" data-k="' + k + '">💬 정산서</button>';
-      html += '<button class="tbtn2' + (g.ship ? ' on' : '') + '" data-act="ship" data-k="' + k + '">🚚 ' + (g.ship ? '요청됨' : '발송요청') + '</button>';
-      html += '<button class="tbtn2' + (g.packed ? ' on' : '') + '" data-act="pk" data-k="' + k + '">📦 ' + (g.packed ? '포장완료' : '포장') + '</button>';
-    } else {
-      html += '<button class="badge ' + (g.paid ? 'ok' : 'warn') + '" data-act="pay" data-k="' + k + '">' + (g.paid ? '✅ 입금완료' : '⚠️ 입금확인필요') + '</button>';
-    }
-    html += '</div>';
-    html += '<div class="citems">';
-    g.items.forEach(function (s, i) {
-      html += '<div class="ci"><div class="ci-top"><span class="ci-no">#' + esc(s.no || '-') + '</span><span class="ci-am">' + won(amtOf(s)) + '</span></div>';
-      if (i === 0) html += '<div class="ci-sub">상품 <b>' + money(g.sum) + '원</b> + 택배비 <b>' + (g.shipFee ? money(g.shipFee) + '원' : '무료') + '</b></div>';
-      html += '</div>';
+  function groupSig(g) { return g.items.map(function (x) { return String(x.id || '') + ':' + String(x.no || '') + ':' + amtOf(x); }).join('|'); }
+  function aiNormStatus(st) { return st === 'sent' ? 'sent' : (st === 'failed' ? 'failed' : 'queued'); }
+  function aiEntryOf(g) {
+    if (!g) return null;
+    if (g.aiq) return g.aiq;
+    var e = (D.aiq || {})[normKey(g.key)];
+    if (!e) return null;
+    if (e.sig && e.sig !== groupSig(g)) return null;   /* 정산 내용이 바뀌면 지난 발송 상태는 숨김 */
+    return e;
+  }
+  function aiStatusOf(g) { var e = aiEntryOf(g); return e ? aiNormStatus(e.status) : ''; }
+
+  /* 장부에 없는 AI 대행발송 기록(발송실패·발송대기)은 그 기록으로 카드를 만든다 (실제 앱의 취소 손님 카드와 같은 자리) */
+  function aiPhantomGroups(gs) {
+    var have = {};
+    gs.forEach(function (g) { have[normKey(g.key)] = 1; });
+    var out = [];
+    Object.keys(D.aiq || {}).forEach(function (k) {
+      var e = D.aiq[k];
+      if (!e || String(e.date || '') !== state.date) return;
+      if (have[k]) return;
+      if (aiNormStatus(e.status) === 'sent') return;
+      var its = (e.items || []).map(function (x, i) {
+        return { id: x.id || ('ai_' + i), no: x.no || '', amount: Number(x.amount || 0), refundAmount: Number(x.refundAmount || 0), tt: e.tt || '', fb: e.fb || '' };
+      });
+      var sum = its.reduce(function (a, x) { return a + amtOf(x); }, 0);
+      if (!its.length) sum = Number(e.subtotal || 0);
+      var ship = (e.shipFee != null) ? Number(e.shipFee) : (sum >= 100000 ? 0 : 5000);
+      out.push({ key: e.key, fb: e.fb || '-', tt: e.tt || '-', items: its, sum: sum, shipFee: ship, total: (e.total != null ? Number(e.total) : sum + ship), phantom: true, aiq: e, minNo: 9000 });
     });
+    return out;
+  }
+  function sndCandsOf(e) {
+    var out = [];
+    function add(c) {
+      if (c == null) return;
+      if (typeof c === 'object') c = c.name || c.room || c.title || c.id || '';
+      c = String(c).trim(); if (c && out.indexOf(c) === -1) out.push(c);
+    }
+    if (e) {
+      if (Object.prototype.toString.call(e.cand) === '[object Array]') e.cand.forEach(add);
+      if (!out.length && Object.prototype.toString.call(e.candidates) === '[object Array]') e.candidates.forEach(add);
+    }
+    return out;
+  }
+  function sndReasonOf(e, kind, cand) {
+    if (kind === 'cand') { var n = String(cand.length); return { chip: t('snd_r_cand_n').replace('{n}', n), desc: t('snd_r_cand_desc').replace('{n}', n) }; }
+    var fr = String((e && e.failReason) || '').trim();
+    if (/24\s*시간|24\s*h|24\s*hour|limit|제한|차단|blocked|rate/i.test(fr)) return { chip: t('snd_r_limit'), desc: t('snd_r_limit_desc') };
+    if (/나감|나갔|left/i.test(fr)) return { chip: t('snd_r_left'), desc: t('snd_r_left_desc') };
+    if (/방|대화방|채널|room|chat/i.test(fr) && /없|못|찾|not|no\s/i.test(fr)) return { chip: t('snd_r_noroom'), desc: t('snd_r_noroom_desc') };
+    if (fr) return { chip: fr.length > 14 ? fr.slice(0, 13) + '…' : fr, desc: fr };
+    return { chip: t('snd_r_fail'), desc: t('snd_r_fail_desc') };
+  }
+  function sndHay(g) {
+    var parts = [g.fb, g.tt];
+    g.items.forEach(function (x) { if (x.no != null && x.no !== '') parts.push(String(x.no)); });
+    return squash(parts.join(' '));
+  }
+  function sndState() {
+    var sq = squash(state.c1q || '');
+    var base = groupsOn(state.date).slice().sort(function (a, b) { return a.minNo - b.minNo; });
+    base = base.concat(aiPhantomGroups(base));
+    var cnt = { all: base.length, sent: 0, failed: 0, queued: 0 };
+    base.forEach(function (g) { var s = aiStatusOf(g); if (s) cnt[s]++; });
+    var qf = sq ? base.filter(function (g) { return sndHay(g).indexOf(sq) >= 0; }) : base;
+    var shown = qf.filter(function (g) { return state.aiFilter === 'all' || aiStatusOf(g) === state.aiFilter; });
+    var unsent = [], sent = [], rest = [];
+    shown.forEach(function (g) { var s = aiStatusOf(g); if (s === 'failed') unsent.push(g); else if (s === 'sent') sent.push(g); else rest.push(g); });
+    var active = unsent.length > 0;
+    var selable = shown.filter(function (g) {
+      if (!active) return true;
+      var s = aiStatusOf(g);
+      if (s === 'failed') return false;
+      if (s === 'sent' && !state.v45Open) return false;
+      return true;
+    });
+    return { base: base, shown: shown, unsent: unsent, sent: sent, rest: rest, active: active, selable: selable, cnt: cnt };
+  }
+  function sndAllGroups() {
+    var gs = groupsOn(state.date).slice().sort(function (a, b) { return a.minNo - b.minNo; });
+    return gs.concat(aiPhantomGroups(gs));
+  }
+  function findCustGroup(key) {
+    var l = sndAllGroups();
+    for (var i = 0; i < l.length; i++) if (l[i].key === key) return l[i];
+    return null;
+  }
+  function sndFailCard(g) {
+    var e = aiEntryOf(g) || {};
+    var cand = sndCandsOf(e);
+    var kind = cand.length ? 'cand' : 'fail';
+    var rs = sndReasonOf(e, kind, cand);
+    var nm = (g.fb && g.fb !== '-') ? g.fb : (g.tt || '-');
+    return '<article class="snd-fail ' + kind + '" data-key="' + esc(g.key) + '" data-v45="' + kind + '">'
+      + '<div class="snd-fail-top"><span class="snd-fail-name">' + esc(nm) + '</span>'
+      + '<span class="snd-fail-badge">' + esc(t(kind === 'cand' ? 'snd_badge_cand' : 'snd_badge_fail')) + '</span>'
+      + '<span class="snd-fail-amt">' + money(g.total) + '<small>원</small></span></div>'
+      + '<div class="snd-fail-reason"><span class="snd-fail-chip">' + esc(rs.chip) + '</span><span class="snd-fail-desc">' + esc(rs.desc) + '</span></div>'
+      + '<div class="snd-fail-acts"><button type="button" class="snd-btn-pri" data-act="sndretry" data-k="' + esc(g.key) + '">' + esc(t(kind === 'cand' ? 'snd_pick' : 'snd_resend')) + '</button>'
+      + '<button type="button" class="snd-btn-copy" data-act="sndcopy" data-k="' + esc(g.key) + '">' + esc(t('snd_copy')) + '</button></div></article>';
+  }
+  function sndCard(g) {
+    var k = esc(g.key);
+    var selOn = !!state.sel[g.key];
+    var ttVal = (g.tt && g.tt !== '-') ? String(g.tt).trim() : '';
+    var fbVal = (g.fb && g.fb !== '-') ? String(g.fb).trim() : '';
+    var html = '<article class="snd-card' + (selOn ? ' sel' : '') + '" data-key="' + k + '">';
+    html += '<div class="snd-top"><input type="checkbox" class="snd-cbx" data-sel="' + k + '"' + (selOn ? ' checked' : '') + ' aria-label="' + esc(t('snd_sel_aria') + ' ' + (fbVal || ttVal)) + '">'
+      + '<div class="snd-who"><span class="snd-idchip">' + esc(t('snd_tt')) + '</span><b class="snd-th">' + esc(ttVal || '-') + '</b></div>'
+      + '<b class="snd-amt">' + money(g.total) + '<small>원</small></b></div>';
+    html += '<div class="snd-id2"><span class="snd-idchip">' + esc(t('snd_fb')) + '</span><b class="snd-fb">' + esc(fbVal || '-') + '</b></div>';
+    html += '<div class="snd-bd"><span class="snd-cnt"><small>' + esc(t('snd_cnt_pre')) + '</small> ' + g.items.length + esc(t('snd_cnt_unit')) + '</span>'
+      + (g.phantom ? '' : '<button type="button" class="snd-edit" data-act="sndedit" data-k="' + k + '">' + esc(t('snd_edit')) + '</button>') + '</div>';
+    html += '<div class="snd-receipt">';
+    g.items.forEach(function (x) {
+      var amtX = amtOf(x);
+      html += '<div class="snd-it"><span class="snd-in">#' + esc(x.no || '-') + '</span>'
+        + (amtX === 0 ? '<span class="snd-zero">' + esc(t('snd_zero')) + '</span>' : '')
+        + '<b class="snd-iam">' + money(amtX) + '원</b></div>';
+    });
+    html += '<div class="snd-ship"><span>' + esc(t('snd_ship')) + '</span><b>' + money(g.shipFee) + '원</b></div>';
     html += '</div></article>';
     return html;
+  }
+  function sndMainHTML() {
+    var S = sndState();
+    if (!S.shown.length) return '<div class="rec-empty">' + (S.base.length ? esc(t('snd_shown0')) : esc(t('snd_empty'))) + '</div>';
+    var html = '';
+    if (S.active) {
+      html += '<div class="snd-sum" role="group" aria-label="' + esc(t('snd_sum_aria')) + '">'
+        + '<div class="snd-seg unsent"><b>' + esc(t('snd_unsent_n').replace('{n}', S.unsent.length)) + '</b><small>' + esc(t('snd_unsent_sub')) + '</small></div>'
+        + '<div class="snd-seg sent"><b>' + esc(t('snd_sent_n').replace('{n}', S.sent.length)) + '</b><small>' + esc(t('snd_sent_sub')) + '</small></div></div>';
+      S.unsent.forEach(function (g) { html += sndFailCard(g); });
+      if (S.sent.length) {
+        html += '<button type="button" class="snd-sentbar" id="sndSentBar" data-act="sndv45" aria-expanded="' + (state.v45Open ? 'true' : 'false') + '"><span class="snd-sb-t">' + esc(t('snd_sentbar').replace('{n}', S.sent.length)) + '</span><span class="snd-sb-o">' + esc(t(state.v45Open ? 'snd_close' : 'snd_open')) + '</span></button>';
+      }
+      if (S.sent.length && state.v45Open) S.sent.forEach(function (g) { html += sndCard(g); });
+      S.rest.forEach(function (g) { html += sndCard(g); });
+      html += '<div class="snd-hint">' + esc(S.sent.length ? t('snd_hint').replace('{u}', S.unsent.length).replace('{s}', S.sent.length) : t('snd_hint_only').replace('{u}', S.unsent.length)) + '</div>';
+    } else {
+      S.shown.forEach(function (g) { html += sndCard(g); });
+    }
+    html += '<div class="snd-foot">' + esc(t('snd_foot').replace('{n}', S.shown.length)) + '</div>';
+    return html;
+  }
+  function tab1Cust(st) {
+    var S = sndState();
+    var selN = S.selable.filter(function (g) { return !!state.sel[g.key]; }).length;
+    var allOn = S.selable.length > 0 && selN === S.selable.length;
+    var html = '<div class="snd-tool">'
+      + '<div class="snd-r1"><label class="snd-all"><input type="checkbox" id="sndSelAll"' + (allOn ? ' checked' : '') + (S.selable.length ? '' : ' disabled') + '><span>' + esc(t('snd_selall')) + '</span></label>'
+      + '<button type="button" class="snd-bulk' + (selN ? ' on' : '') + '" data-act="sndbulk"' + (selN ? '' : ' disabled') + '>' + esc(t('snd_bulkpre')) + '<b>' + selN + esc(t('snd_bulkunit')) + '</b>' + esc(t('snd_bulkpost')) + '</button></div>'
+      + '<div class="snd-search"><span aria-hidden="true">🔍</span><input id="sndQ" type="search" autocomplete="off" enterkeyhint="search" value="' + esc(state.c1q || '') + '" placeholder="' + esc(t('snd_search')) + '" aria-label="' + esc(t('snd_search')) + '"></div>'
+      + '</div>';
+    html += '<div class="snd-chips">' + [['all', 'snd_chip_all', S.cnt.all], ['sent', 'snd_chip_sent', S.cnt.sent], ['failed', 'snd_chip_failed', S.cnt.failed], ['queued', 'snd_chip_queued', S.cnt.queued]].map(function (x) {
+      return '<button type="button" class="snd-chip ' + x[0] + (state.aiFilter === x[0] ? ' on' : '') + '" data-act="sndaif" data-f="' + x[0] + '">' + esc(t(x[1])) + ' <b>' + x[2] + '</b></button>';
+    }).join('') + '</div>';
+    html += '<div id="sndMain">' + sndMainHTML() + '</div>';
+    return html;
+  }
+  function sndRepaint() {
+    var m = $('#sndMain'); if (!m) return;
+    m.innerHTML = sndMainHTML();
+    var S = sndState();
+    var selN = S.selable.filter(function (g) { return !!state.sel[g.key]; }).length;
+    var sa = $('#sndSelAll');
+    if (sa) { sa.checked = S.selable.length > 0 && selN === S.selable.length; sa.disabled = !S.selable.length; }
+    var bk = $('.snd-bulk');
+    if (bk) { bk.disabled = !selN; bk.classList.toggle('on', selN > 0); var bb = bk.querySelector('b'); if (bb) bb.textContent = selN + t('snd_bulkunit'); }
   }
 
   /* ── 10. 화면: 2. 아침포장 — 드림택배 v45 그대로 ────────────────
@@ -1389,6 +1594,7 @@
   function resetSeed() {
     seedToStorage(); loadDB();
     state.date = TODAY; state.sub1 = 'summary'; state.rangeA = null; state.rangeB = null; state.edit = null; state.confirmDel = '';
+    state.c1q = ''; state.aiFilter = 'all'; state.v45Open = false; state.sel = {}; state.editCust = '';
     state.calMonth = { y: parts(TODAY).y, m: parts(TODAY).m };
     state.form = { no: '', tt: '', fb: '', amt: '', autoNo: true, seller: 's1' };
     state.t3 = { fb: '', text: '', cap: false };
@@ -1440,18 +1646,77 @@
     openSheet('🖨 A4 · ' + mdLabel(state.date), body);
     state._a4tsv = tsv;
   }
-  function openPackTable() {
-    var st = dayStats(state.date);
-    var gs = st.groups.slice().sort(function (a, b) { return a.minNo - b.minNo || b.sum - a.sum; });
-    var lines = ['📋 ' + mdLabel(state.date) + ' 정산서 (' + gs.length + '명 · ' + st.n + '개)'];
-    var body = '<div class="infobox">📋 ' + fullLabel(state.date) + ' · 포장 ' + gs.length + '명 · 상품 ' + st.n + '개</div>';
-    gs.forEach(function (g) {
-      lines.push((g.packed ? '[✓] ' : '[ ] ') + (g.tt || '-') + ' / ' + (g.fb || '-') + ' · ' + g.items.length + '개 · ' + won(g.total));
-      body += '<div class="row"><span>' + (g.packed ? '✅' : '⬜') + '</span><b>' + esc(g.tt || g.fb || '-') + '</b><span class="r">' + g.items.length + '개 · ' + won(g.total) + '</span></div>';
+  function sndQueue(g, pick) {
+    var id = normKey(g.key);
+    var e = D.aiq[id] || {};
+    D.aiq[id] = Object.assign({}, e, {
+      key: g.key, date: state.date, status: 'queued', failReason: '', cand: [], pick: pick || '',
+      total: g.total, subtotal: g.sum, shipFee: g.shipFee,
+      nos: g.items.map(function (x) { return x.no || '-'; }).join(', '),
+      count: g.items.length, sig: groupSig(g), fb: g.fb || '', tt: g.tt || '', updatedAt: Date.now()
     });
-    state._packtsv = lines.join('\n');
-    body += '<button class="bigbtn" data-act="copytsv" data-kind="pack">📋 정산서 복사</button>';
-    openSheet('📋 정산서 · ' + mdLabel(state.date), body, 'pillsheet');
+    save('aiq');
+  }
+  function sndBulk() {
+    var keys = Object.keys(state.sel).filter(function (k) { return state.sel[k]; });
+    if (!keys.length) { toast(t('snd_no_sel')); return; }
+    var n = 0;
+    keys.forEach(function (k) { var g = findCustGroup(k); if (g) { sndQueue(g); n++; } });
+    state.sel = {};
+    toast(t('snd_bulk_toast').replace('{n}', n));
+    render();
+  }
+  function sndRetry(key) {
+    var g = findCustGroup(key); if (!g) return;
+    var e = aiEntryOf(g) || {};
+    var cand = sndCandsOf(e);
+    if (cand.length) { openSndPick(g, cand); return; }
+    sndQueue(g);
+    toast(t('snd_q_toast'));
+    render();
+  }
+  function openSndPick(g, cand) {
+    var nm = (g.fb && g.fb !== '-') ? g.fb : (g.tt || '-');
+    var body = '<div class="infobox">' + esc(t('snd_pick_sub').replace('{name}', nm).replace('{n}', cand.length)) + '</div>'
+      + cand.map(function (room, i) { return '<button type="button" class="snd-pickroom" data-act="sndpick" data-k="' + esc(g.key) + '" data-rn="' + esc(room) + '">' + esc(room) + '<span>›</span></button>'; }).join('');
+    openSheet(esc(t('snd_pick_ttl')), body);
+  }
+  function sndPickRoom(key, room) {
+    var g = findCustGroup(key); if (!g) { closeModal(); return; }
+    closeModal();
+    sndQueue(g, room);
+    toast(t('snd_q_toast'));
+    render();
+  }
+  function openCustEdit(key) {
+    var g = findCustGroup(key); if (!g || g.phantom) return;
+    state.editCust = key;
+    var body = '<div class="infobox">번호 · 금액 · 틱톡 이름을 고칠 수 있어요 (테스트 사본에만 저장)</div>'
+      + '<div class="fld"><label>틱톡</label><div class="inbox"><span>🎵</span><input id="ceTt" autocomplete="off" value="' + esc(g.tt || '') + '"></div></div>';
+    g.items.forEach(function (s) {
+      body += '<div class="ce-item"><div class="fld"><label>상품번호</label><div class="inbox"><span>#</span><input data-ce-no="' + esc(s.id) + '" inputmode="numeric" value="' + esc(s.no || '') + '"></div></div>'
+        + '<div class="fld"><label>금액</label><div class="inbox"><span>₩</span><input data-ce-amt="' + esc(s.id) + '" inputmode="numeric" value="' + esc(amtOf(s)) + '"></div></div></div>';
+    });
+    body += '<button class="bigbtn" data-act="csave" data-k="' + esc(key) + '">저장</button>';
+    openSheet('✏️ 수정 · ' + esc(g.tt || g.fb || ''), body);
+  }
+  function saveCustEdit(key) {
+    var g = findCustGroup(key); if (!g) { closeModal(); return; }
+    var ttIn = $('#ceTt'); var ttV = ttIn ? String(ttIn.value || '').trim() : null;
+    var upd = [];
+    for (var i = 0; i < g.items.length; i++) {
+      var s = g.items[i];
+      var noI = document.querySelector('[data-ce-no="' + s.id + '"]');
+      var amtI = document.querySelector('[data-ce-amt="' + s.id + '"]');
+      var noV = noI ? String(noI.value || '').trim() : s.no;
+      var amtV = amtI ? parseAmt(amtI.value) : amtOf(s);
+      if (amtV === null) { toast('금액을 숫자로 입력해 주세요'); return; }
+      upd.push({ s: s, no: noV, amt: amtV });
+    }
+    upd.forEach(function (u) { if (u.no) u.s.no = u.no; u.s.amount = u.amt; if (ttV !== null) u.s.tt = ttV; u.s.editedAt = nowIso(); });
+    save('sales');
+    closeModal(); toast('✏️ 수정 저장됨 (테스트 사본)');
+    render();
   }
   function openExcelDay() {
     var st = dayStats(state.date);
@@ -1585,7 +1850,14 @@
       }
       case 'reclimit': state.recLimit += 10; render(); break;
       case 'a4': openA4(); break;
-      case 'packtable': openPackTable(); break;
+      case 'sndaif': state.aiFilter = el.getAttribute('data-f') || 'all'; state.sel = {}; render(); break;
+      case 'sndv45': state.v45Open = !state.v45Open; render(); break;
+      case 'sndbulk': sndBulk(); break;
+      case 'sndretry': sndRetry(el.getAttribute('data-k')); break;
+      case 'sndcopy': { var gc = findCustGroup(el.getAttribute('data-k')); if (gc) { if (copyText(fbSettleMsg(gc))) toast(t('snd_copy_done')); else toast('복사가 안 됐어요'); } break; }
+      case 'sndpick': sndPickRoom(el.getAttribute('data-k'), el.getAttribute('data-rn')); break;
+      case 'sndedit': openCustEdit(el.getAttribute('data-k')); break;
+      case 'csave': saveCustEdit(el.getAttribute('data-k')); break;
       case 'excelday': openExcelDay(); break;
       case 'copytsv': if (copyText(state._a4tsv || state._packtsv || '')) toast('📋 복사됐어요'); else toast('복사가 안 됐어요 — 길게 눌러 복사해 주세요'); closeModal(); break;
       case 'pk': { var g = findGroup(el.getAttribute('data-k')); if (g) { setGroupPacked(g, !g.packed); toast(!g.packed ? '📦 포장완료' : '포장 해제'); render(); } break; }
@@ -1698,6 +1970,7 @@
     else if (id === 'v2Amt') state.form.amt = el.value;
     else if (id === 't3fb') state.t3.fb = el.value;
     else if (id === 't3text') state.t3.text = el.value;
+    else if (id === 'sndQ') { state.c1q = el.value; sndRepaint(); }
     else if (id === 'pkQ') {
       state.q = el.value;
       pkRepaint();
@@ -1707,6 +1980,8 @@
     var el = e.target; if (!el) return;
     if (el.id === 'v2AutoNo') { state.form.autoNo = !!el.checked; if (el.checked) state.form.no = ''; render(); return; }
     if (el.id === 'calSel') { state.calSel = el.value; render(); return; }
+    if (el.id === 'sndSelAll') { var SS = sndState(); state.sel = {}; if (el.checked) SS.selable.forEach(function (g) { state.sel[g.key] = true; }); render(); return; }
+    if (el.getAttribute && el.getAttribute('data-sel')) { var sk = el.getAttribute('data-sel'); if (el.checked) state.sel[sk] = true; else delete state.sel[sk]; render(); return; }
     if (el.getAttribute && el.getAttribute('data-edit') === '1') { commitEdit(el); return; }
   });
   document.addEventListener('keydown', function (e) {
