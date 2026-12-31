@@ -788,8 +788,8 @@
     if (!its.length) { openSheet('🤖 AI 엑셀 만들기', '<div class="rec-empty">' + mdLabel(state.date) + ' 보드에 추가된 주소가 없어요</div><div class="infobox">3번 택배입력에서 주소를 추가하면 오늘 송장 엑셀을 만들 수 있어요.</div>'); return; }
     var tsv = ['번호\t받는사람\t전화\t주소\t페이스북'].concat(its.map(function (x, i) { return [i + 1, x.name || '', x.phone || '', x.address || '', x.fb || ''].join('\t'); })).join('\n');
     state._a4tsv = tsv;
-    var body = '<div class="infobox">🤖 테스트 사본 미리보기 · 오늘 추가 ' + its.length + '명 (실서비스 CJ 32열 엑셀 대신 표만 보여줘요)</div><div style="overflow:auto;max-height:46vh"><table class="excelbox"><tr><th>#</th><th>받는사람</th><th>전화</th><th>주소</th></tr>'
-      + its.map(function (x, i) { return '<tr><td>' + (i + 1) + '</td><td>' + esc(x.name || '-') + '</td><td>' + esc(x.phone || '-') + '</td><td>' + esc(x.address || '-') + '</td></tr>'; }).join('') + '</table></div><button class="bigbtn" data-act="copytsv" data-kind="a4">📋 엑셀 표 복사</button>';
+    var body = '<div class="infobox">🤖 테스트 사본 미리보기 · 오늘 추가 ' + its.length + '명 (실서비스 CJ 32열 엑셀 대신 표만 보여줘요)</div><div style="overflow:auto;max-height:46vh"><table class="excelbox"><tr><th>#</th><th>받는사람</th><th>전화</th><th>주소</th><th>페이스북</th></tr>'
+      + its.map(function (x, i) { return '<tr><td>' + (i + 1) + '</td><td>' + esc(x.name || '-') + '</td><td>' + esc(x.phone || '-') + '</td><td>' + esc(x.address || '-') + '</td><td>' + esc(x.fb || '-') + '</td></tr>'; }).join('') + '</table></div><button class="bigbtn" data-act="copytsv" data-kind="a4">📋 엑셀 표 복사</button>';
     openSheet('🤖 AI 엑셀 만들기', body);
   }
   function openSellerBoard() {
