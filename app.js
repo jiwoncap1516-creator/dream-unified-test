@@ -114,6 +114,7 @@
     rangeB: null,
     calSel: 'all',
     t3: { fb: '', text: '', cap: false },
+    t3q: '',
     pkDay: {},
     zoom: null,
     confirmDel: '',
@@ -1362,27 +1363,50 @@
   function itemsSorted() {
     return D.items.slice().sort(function (a, b) { return String(b.addedAt || '').localeCompare(String(a.addedAt || '')); });
   }
+  /* 🔍 택배 보드 검색 (2027-01-01 지원님 지시)
+     · 탭 3 맨 위 검색 막대는 직원·사장님 모두 보인다
+     · 검색어가 있으면 전체 보관 주소 136명에서 이름·페북·틱톡·전화·주소·우편번호·메모 전부로 찾아 두 모드 모두 보여 준다
+     · 검색어가 없을 때 → 사장님: 고른 날짜(state.date)에 추가된 주소만 / 직원: 📋 택배 보드 통째로 숨김 */
+  function t3Hay(it) {
+    return [it.name, it.fb, it.tt, it.phone, it.address, it.zip, it.msg, it.note, it.memo, it.jibun, it.raw].join(' ').toLowerCase();
+  }
+  function t3ItemHTML(it) {
+    var isNew = isoDateOf(it.addedAt) === state.date;
+    return '<div class="bitem' + (isNew ? ' new' : '') + '"><div class="b1"><span class="fbc">페이스북</span><b>' + esc(it.fb || it.name || '-') + '</b><span class="dt">' + (isNew ? '오늘' : (it.addedAt ? mdShort(isoDateOf(it.addedAt)) : '—')) + '</span></div>'
+      + '<div class="b2">' + esc([it.name, it.phone].filter(Boolean).join(' · ') || '이름·전화 없음') + '<br>' + esc(it.address || '주소 없음') + (it.zip ? ' (' + esc(it.zip) + ')' : '') + '</div></div>';
+  }
+  function t3ResultsHTML() {
+    var its = itemsSorted();
+    var q = String(state.t3q || '').trim();
+    if (q) {
+      var ql = q.toLowerCase();
+      var found = its.filter(function (it) { return t3Hay(it).indexOf(ql) >= 0; });
+      var body = found.length ? found.map(t3ItemHTML).join('') : '<div class="rec-empty">‘' + esc(q) + '’ 검색 결과가 없어요</div>';
+      return '<section class="v2card t3-board"><div class="ch"><span>🔍 ‘' + esc(q) + '’ 검색 결과</span><span class="r" style="margin-left:auto">' + found.length + '명 · 전체 ' + its.length + '명</span></div>' + body + '</section>';
+    }
+    if (!SET.owner) return '';
+    var today = its.filter(function (it) { return isoDateOf(it.addedAt) === state.date; });
+    var body2 = today.length ? today.map(t3ItemHTML).join('') : '<div class="rec-empty">' + mdLabel(state.date) + '에 추가된 주소가 없어요</div>';
+    return '<section class="v2card t3-board"><div class="ch"><span>📋 택배 보드</span><span class="r" style="margin-left:auto">오늘 추가 ' + today.length + '명 · 전체 ' + its.length + '명</span></div>' + body2 + '</section>';
+  }
+  function t3Repaint() {
+    var b = $('#t3Results'); if (!b) return;
+    b.innerHTML = t3ResultsHTML();   /* 결과 영역만 다시 그려 입력칸 포커스·한글 조합 유지 */
+  }
   function viewTab3() {
     var html = headerHTML() + calbarHTML();
-    html += '<div class="titlebar"><h2>✍️ ' + esc(t('t3')) + '</h2><button class="menub big" data-act="go" data-v="hub">≡ 메뉴</button></div>';
+    /* 제목 줄 — ✍️ 택배입력  [🔍 이름·페북·틱톡·전화·주소 검색]  [≡ 메뉴] (4번 CS 제목 줄과 같은 인라인 검색 · 직원·사장님 모두 보임) */
+    html += '<div class="titlebar t3-titlebar"><h2>✍️ ' + esc(t('t3')) + '</h2>'
+      + '<label class="cs-sbox t3-sbox" role="search"><span class="ico" aria-hidden="true">🔍</span>'
+      + '<input id="t3Q" type="search" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" value="' + esc(state.t3q || '') + '" placeholder="이름·페북·틱톡·전화·주소 검색" aria-label="택배 보드 검색">'
+      + '<button type="button" class="cs-sx" data-act="t3clear" aria-label="검색 지우기">✕</button></label>'
+      + '<button class="menub big" data-act="go" data-v="hub">≡ 메뉴</button></div>';
+    html += '<div id="t3Results">' + t3ResultsHTML() + '</div>';
     html += '<section class="v2card t3-card"><div class="ch"><span>✍️ 택배 정보 붙이기</span><span class="r">한 명씩</span></div>';
     html += '<div class="fld"><label>페이스북 아이디</label><div class="inbox"><span>👤</span><input id="t3fb" value="' + esc(state.t3.fb) + '" placeholder="페이스북 아이디" autocomplete="off"></div></div>';
     html += '<div class="pastebox"><div style="font-size:22px">📷</div><div class="pt1">주소 사진 · 글 붙여넣기</div><div class="pt2">눌러서 사진 고르기 · 길게 눌러 붙여넣기</div><textarea id="t3text" placeholder="고객이 준 주소 글을 여기에 붙여넣기 (이름 · 전화 · 주소)">' + esc(state.t3.text) + '</textarea></div>';
     html += '<button class="capbtn' + (state.t3.cap ? ' on' : '') + '" data-act="cap">' + (state.t3.cap ? '✓ 입금 캡처 추가됨' : '+ 입금 캡처 (선택)') + '</button>';
     html += '<button class="bigbtn" data-act="addparcel">보드에 추가</button></section>';
-    // board — 2027-01-01 지원님 지시: 📋 택배 보드는 사장님 모드에서만 보여 준다 (직원 모드에서는 통째로 숨김)
-    if (SET.owner) {
-      var its = itemsSorted();
-      var todayAdds = its.filter(function (x) { return isoDateOf(x.addedAt) === state.date; }).length;
-      html += '<section class="v2card"><div class="ch"><span>📋 택배 보드</span><span class="r" style="margin-left:auto">오늘 추가 ' + todayAdds + '명 · 전체 ' + its.length + '명</span></div>';
-      if (!its.length) html += '<div class="rec-empty">주소가 아직 없어요</div>';
-      its.slice(0, 20).forEach(function (it) {
-        var isNew = isoDateOf(it.addedAt) === state.date;
-        html += '<div class="bitem' + (isNew ? ' new' : '') + '"><div class="b1"><span class="fbc">페이스북</span><b>' + esc(it.fb || it.name || '-') + '</b><span class="dt">' + (isNew ? '오늘' : (it.addedAt ? mdShort(isoDateOf(it.addedAt)) : '—')) + '</span></div>'
-          + '<div class="b2">' + esc([it.name, it.phone].filter(Boolean).join(' · ') || '이름·전화 없음') + '<br>' + esc(it.address || '주소 없음') + (it.zip ? ' (' + esc(it.zip) + ')' : '') + '</div></div>';
-      });
-      html += '</section>';
-    }
     var done = !!(D.dkv.t3done || {})[state.date];
     html += '<div style="height:64px"></div><div class="botbar has-fix"><button class="bb-main bb-dark" data-act="shipdone">' + (done ? '✓ 오늘 송장 등록 완료됨' : '✅ 오늘 송장 등록 완료') + '</button><button class="bb-ghost" data-act="excel">🤖 AI 엑셀 만들기</button></div>';
     return html;
@@ -2388,6 +2412,12 @@
         state.confirmDel = ''; toast('삭제됨 (테스트 사본)'); render(); break;
       }
       case 'a4': openA4(); break;
+      case 't3clear': {
+        state.t3q = ''; var t3i = $('#t3Q'); if (t3i) t3i.value = '';
+        t3Repaint();
+        setTimeout(function () { var ti = $('#t3Q'); if (ti) { try { ti.focus({ preventScroll: true }); } catch (e) {} } }, 20);
+        break;
+      }
       case 'sndaif': state.aiFilter = el.getAttribute('data-f') || 'all'; state.sel = {}; render(); break;
       case 'sndv45': state.v45Open = !state.v45Open; render(); break;
       case 'sndbulk': sndBulk(); break;
@@ -2585,6 +2615,7 @@
     else if (id === 't3text') state.t3.text = el.value;
     else if (id === 'sndQ') { state.c1q = el.value; sndRepaint(); }
     else if (id === 'csQ') { state.csQ = el.value; csRepaint(); }
+    else if (id === 't3Q') { state.t3q = el.value; t3Repaint(); }
     else if (id === 'pkQ') {
       state.q = el.value;
       pkRepaint();
