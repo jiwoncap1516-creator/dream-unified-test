@@ -105,7 +105,6 @@
     editCust: '',
     form: { no: '', tt: '', fb: '', amt: '', autoNo: true, seller: 's1' },
     edit: null,
-    recLimit: 8,
     csFilter: 'all',
     csArch: false,
     csQ: '',
@@ -147,7 +146,7 @@
     owner: ['사장님', 'เจ้าของ', 'Owner'],
     staff: ['직원', 'พนักงาน', 'Staff'],
     sum: ['요약', 'สรุป', 'Summary'],
-    cust: ['고객표', 'ตารางลูกค้า', 'Customers'],
+    cust: ['정산서', 'ใบสรุปยอด', 'Settlement'],
     salesTab: ['매출·셀러', 'ยอดขาย·เซลเลอร์', 'Sales'],
     yesterday: ['어제', 'เมื่อวาน', 'Prev'],
     today: ['오늘', 'วันนี้', 'Today'],
@@ -404,16 +403,16 @@
     var d = state.date, st = dayStats(d);
     var html = '<div class="slimbar"><span class="sd">' + mdLabel(d) + ' 매출</span><b class="sv">' + money(st.total) + '<small>원</small></b><span class="sc">· ' + st.n + '건 · ' + st.cust + '명</span><button class="menub" data-act="go" data-v="hub">≡ 메뉴</button></div>';
     html += headerHTML();
-    html += '<div class="titlebar" style="min-height:24px"><span class="staff' + (SET.owner ? ' own' : '') + '">' + t(SET.owner ? 'owner' : 'staff') + '</span><span class="muted" style="font-size:11.5px;font-weight:900">1. 드림정산 / 고객분류표</span><span class="testchip" style="margin-left:auto">🧪 테스트 사본</span></div>';
+    html += '<div class="titlebar" style="min-height:24px"><span class="staff' + (SET.owner ? ' own' : '') + '">' + t(SET.owner ? 'owner' : 'staff') + '</span><span class="muted" style="font-size:11.5px;font-weight:900">1. 드림정산</span><span class="testchip" style="margin-left:auto">🧪 테스트 사본</span></div>';
     if (SET.owner) {
       html += '<div class="modebar"><div class="mtxt">🔓 <b>사장님 모드</b> — 매출 · 셀러 실적까지 보여요</div><button class="obtn" data-act="lockbtn">🔒 잠금</button></div>';
     } else {
-      html += '<div class="modebar"><div class="mtxt">🔒 <b>직원 모드</b> — 고객표 · 최근 내역 · 실시간 매출을 볼 수 있어요<small>셀러 정산 · 매출 탭은 사장님만</small></div><button class="obtn" data-act="pin" data-for="owner">🔑 사장님</button></div>';
+      html += '<div class="modebar"><div class="mtxt">🔒 <b>직원 모드</b> — 정산서 · 최근 내역 · 실시간 매출을 볼 수 있어요<small>셀러 정산 · 매출 탭은 사장님만</small></div><button class="obtn" data-act="pin" data-for="owner">🔑 사장님</button></div>';
     }
     html += '<div class="seg"><button class="segb' + (state.sub1 === 'summary' ? ' on' : '') + '" data-act="sub1" data-s="summary">📊 ' + esc(t('sum')) + '</button><button class="segb' + (state.sub1 === 'cust' ? ' on' : '') + '" data-act="sub1" data-s="cust">📋 ' + esc(t('cust')) + '</button></div>';
     html += calbarHTML();
     html += state.sub1 === 'summary' ? tab1Summary(st) : tab1Cust(st);
-    html += '<div style="height:64px"></div><div class="botbar has-fix"><button class="bb-ghost" data-act="a4">🖨 ' + t('a4') + '</button><button class="bb-main" data-act="sub1" data-s="cust">📋 ' + esc(t('packlist')) + '</button></div>';
+    html += '<div style="height:68px"></div><div class="botbar has-fix"><button class="bb-main" data-act="a4">🖨 ' + t('a4') + '</button></div>';
     return html;
   }
   function tab1Summary(st) {
@@ -448,12 +447,12 @@
   }
   function recentCard(st) {
     var list = st.list.slice().sort(function (a, b) { return (Number(b.no) || 0) - (Number(a.no) || 0); });
-    var show = list.slice(0, state.recLimit);
     var html = '<section class="v2card"><div class="ch"><span>🧾 최근 내역</span><span class="r" style="margin-left:auto">' + list.length + '건</span></div>';
     html += '<div class="rec-hint">✏️ 칸을 누르면 바로 고쳐져요 · ✕ 두 번 누르면 삭제</div>';
     if (!list.length) { html += '<div class="rec-empty">이 날짜에는 판매가 없어요</div></section>'; return html; }
-    html += '<div class="rec"><div class="rec-head"><span style="text-align:center">번호</span><span>틱톡</span><span>페북</span><span style="text-align:center">셀러</span><span style="text-align:right">가격</span><span></span></div>';
-    show.forEach(function (s) {
+    /* 2027-01-01 지원님 지시: 더보기 없이 그날 판매 전부를 스크롤 상자에 담는다 (원본 dream-sales 엑셀형 그대로) */
+    html += '<div class="rec-scroll" id="recScroll"><div class="rec"><div class="rec-head"><span style="text-align:center">번호</span><span>틱톡</span><span>페북</span><span style="text-align:center">셀러</span><span style="text-align:right">가격</span><span></span></div>';
+    list.forEach(function (s) {
       var ed = state.edit && state.edit.id === s.id ? state.edit.f : '';
       function cell(f, cls, txt) {
         if (ed === f) return '<span class="rc ' + cls + '"><input id="editInput" data-edit="1" data-id="' + esc(s.id) + '" data-f="' + f + '" value="' + esc(f === 'amt' ? amtOf(s) : (f === 'no' ? s.no : f === 'tt' ? s.tt : s.fb)) + '" inputmode="' + (f === 'amt' || f === 'no' ? 'numeric' : 'text') + '"></span>';
@@ -468,8 +467,7 @@
         + '<button class="rec-x" data-act="delsale" data-id="' + esc(s.id) + '" aria-label="삭제">' + (state.confirmDel === s.id ? '!' : '✕') + '</button>'
         + '</div>';
     });
-    html += '</div>';
-    if (list.length > show.length) html += '<button class="morebtn" data-act="reclimit">더 보기 (' + (list.length - show.length) + '건)</button>';
+    html += '</div></div>';
     html += '</section>';
     return html;
   }
@@ -1372,17 +1370,19 @@
     html += '<div class="pastebox"><div style="font-size:22px">📷</div><div class="pt1">주소 사진 · 글 붙여넣기</div><div class="pt2">눌러서 사진 고르기 · 길게 눌러 붙여넣기</div><textarea id="t3text" placeholder="고객이 준 주소 글을 여기에 붙여넣기 (이름 · 전화 · 주소)">' + esc(state.t3.text) + '</textarea></div>';
     html += '<button class="capbtn' + (state.t3.cap ? ' on' : '') + '" data-act="cap">' + (state.t3.cap ? '✓ 입금 캡처 추가됨' : '+ 입금 캡처 (선택)') + '</button>';
     html += '<button class="bigbtn" data-act="addparcel">보드에 추가</button></section>';
-    // board
-    var its = itemsSorted();
-    var todayAdds = its.filter(function (x) { return isoDateOf(x.addedAt) === state.date; }).length;
-    html += '<section class="v2card"><div class="ch"><span>📋 택배 보드</span><span class="r" style="margin-left:auto">오늘 추가 ' + todayAdds + '명 · 전체 ' + its.length + '명</span></div>';
-    if (!its.length) html += '<div class="rec-empty">주소가 아직 없어요</div>';
-    its.slice(0, 20).forEach(function (it) {
-      var isNew = isoDateOf(it.addedAt) === state.date;
-      html += '<div class="bitem' + (isNew ? ' new' : '') + '"><div class="b1"><span class="fbc">페이스북</span><b>' + esc(it.fb || it.name || '-') + '</b><span class="dt">' + (isNew ? '오늘' : (it.addedAt ? mdShort(isoDateOf(it.addedAt)) : '—')) + '</span></div>'
-        + '<div class="b2">' + esc([it.name, it.phone].filter(Boolean).join(' · ') || '이름·전화 없음') + '<br>' + esc(it.address || '주소 없음') + (it.zip ? ' (' + esc(it.zip) + ')' : '') + '</div></div>';
-    });
-    html += '</section>';
+    // board — 2027-01-01 지원님 지시: 📋 택배 보드는 사장님 모드에서만 보여 준다 (직원 모드에서는 통째로 숨김)
+    if (SET.owner) {
+      var its = itemsSorted();
+      var todayAdds = its.filter(function (x) { return isoDateOf(x.addedAt) === state.date; }).length;
+      html += '<section class="v2card"><div class="ch"><span>📋 택배 보드</span><span class="r" style="margin-left:auto">오늘 추가 ' + todayAdds + '명 · 전체 ' + its.length + '명</span></div>';
+      if (!its.length) html += '<div class="rec-empty">주소가 아직 없어요</div>';
+      its.slice(0, 20).forEach(function (it) {
+        var isNew = isoDateOf(it.addedAt) === state.date;
+        html += '<div class="bitem' + (isNew ? ' new' : '') + '"><div class="b1"><span class="fbc">페이스북</span><b>' + esc(it.fb || it.name || '-') + '</b><span class="dt">' + (isNew ? '오늘' : (it.addedAt ? mdShort(isoDateOf(it.addedAt)) : '—')) + '</span></div>'
+          + '<div class="b2">' + esc([it.name, it.phone].filter(Boolean).join(' · ') || '이름·전화 없음') + '<br>' + esc(it.address || '주소 없음') + (it.zip ? ' (' + esc(it.zip) + ')' : '') + '</div></div>';
+      });
+      html += '</section>';
+    }
     var done = !!(D.dkv.t3done || {})[state.date];
     html += '<div style="height:64px"></div><div class="botbar has-fix"><button class="bb-main bb-dark" data-act="shipdone">' + (done ? '✓ 오늘 송장 등록 완료됨' : '✅ 오늘 송장 등록 완료') + '</button><button class="bb-ghost" data-act="excel">🤖 AI 엑셀 만들기</button></div>';
     return html;
@@ -2059,7 +2059,7 @@
     html += '<div class="titlebar"><h2>📈 ' + esc(t('salesTab')) + '</h2><button class="menub big" data-act="go" data-v="hub">≡ 메뉴</button></div>';
     html += '<div class="lockpanel"><div class="lk">🔒</div><b>사장님 전용 화면이에요</b><p>매출 · 셀러 정산은 사장님 모드에서만 열려요.<br>사장님 비밀번호(4자리)를 입력하면 열려요.</p>'
       + '<button class="obtn" data-act="pin" data-for="owner">🔑 사장님 모드로 열기</button></div>';
-    html += '<div class="noticebox">🔒 직원 모드에서는 고객표 · 최근 내역 · 실시간 매출까지만 보여요<small>5번 매출·셀러는 사장님만 · 테스트 사본이라 실제 데이터에는 영향 없음</small></div>';
+    html += '<div class="noticebox">🔒 직원 모드에서는 정산서 · 최근 내역 · 실시간 매출까지만 보여요<small>5번 매출·셀러는 사장님만 · 테스트 사본이라 실제 데이터에는 영향 없음</small></div>';
     return html;
   }
 
@@ -2151,7 +2151,7 @@
     } else if (p === 'ship') {
       var gs = groupsOn(state.date).filter(function (g) { return g.ship; });
       var body2 = gs.length ? gs.map(function (g) { return '<div class="row"><span>🚚</span><b>' + esc(g.tt || g.fb || '-') + '</b><span class="r">' + won(g.total) + ' · ' + (g.packed ? '포장완료' : '미포장') + '</span></div>'; }).join('')
-        : '<div class="rec-empty">발송요청 표시된 고객이 없어요</div><div class="infobox">1번 고객표 카드에서 <b>🚚 발송요청</b>을 누르면 여기 모여요.</div>';
+        : '<div class="rec-empty">발송요청 표시된 고객이 없어요</div><div class="infobox">1번 정산서 화면에서 <b>🚚 발송요청</b>을 누르면 여기 모여요.</div>';
       openSheet('🚚 발송요청 · ขอส่ง (' + gs.length + ')', body2, 'pillsheet');
     } else {
       var arch = D.cs.filter(function (c) { return isoDateOf(c.csAt) < state.date || csDone(c); }).length;
@@ -2312,6 +2312,9 @@
   function render() {
     var prevView = state._rendered;
     var sy = window.scrollY;
+    /* 최근 내역 스크롤 상자(#recScroll)는 다시 그려도 보던 위치를 그대로 지킨다 (원본 dream-sales 와 같음) */
+    var recEl0 = $('#recScroll');
+    var recTop = (recEl0 && prevView === state.view) ? recEl0.scrollTop : 0;
     var activeId = document.activeElement && document.activeElement.id ? document.activeElement.id : '';
     var html = '';
     switch (state.view) {
@@ -2329,6 +2332,7 @@
     screen.innerHTML = '<div class="wrap' + (state.view === 'hub' ? ' hub' : '') + '">' + html + fixmenu + '</div>';
     state._rendered = state.view;
     if (prevView === state.view) window.scrollTo(0, sy); else window.scrollTo(0, 0);
+    if (recTop) { var recEl1 = $('#recScroll'); if (recEl1) recEl1.scrollTop = recTop; }
     if (activeId) { var el = document.getElementById(activeId); if (el && el.focus) { try { el.focus(); } catch (e) {} } }
   }
   function go(v) { if (v === state.view) { render(); return; } location.hash = v; }
@@ -2370,7 +2374,7 @@
       case 'sellerplus': openSellerPlus(); break;
       case 'sellersave': saveSellers(); break;
       case 'addsale': addSale(); break;
-      case 'edit': state.edit = { id: el.getAttribute('data-id'), f: el.getAttribute('data-f') }; state.confirmDel = ''; render(); setTimeout(function () { var i = $('#editInput'); if (i) { try { i.focus(); i.select(); } catch (e) {} } }, 20); break;
+      case 'edit': state.edit = { id: el.getAttribute('data-id'), f: el.getAttribute('data-f') }; state.confirmDel = ''; render(); setTimeout(function () { var i = $('#editInput'); if (i) { try { i.focus({ preventScroll: true }); i.select(); } catch (e) {} } }, 20); break;
       case 'sellerswap': {
         var sw = D.sales.find(function (x) { return x.id === el.getAttribute('data-id'); });
         if (sw) { var ls = sellerList(); var ix = ls.findIndex(function (x) { return x.id === sw.seller; }); sw.seller = ls[(ix + 1) % ls.length].id; save('sales'); render(); }
@@ -2383,7 +2387,6 @@
         if (ix2 >= 0) { D.sales.splice(ix2, 1); save('sales'); }
         state.confirmDel = ''; toast('삭제됨 (테스트 사본)'); render(); break;
       }
-      case 'reclimit': state.recLimit += 10; render(); break;
       case 'a4': openA4(); break;
       case 'sndaif': state.aiFilter = el.getAttribute('data-f') || 'all'; state.sel = {}; render(); break;
       case 'sndv45': state.v45Open = !state.v45Open; render(); break;
