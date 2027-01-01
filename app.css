@@ -935,6 +935,30 @@ svg { display: block; }
 .rv-cell.sel.today .rv-dn { background: rgba(255,255,255,.22); color: #fff; }
 .rv-cal-hint { margin-top: 2px; text-align: center; font-size: 10.5px; font-weight: 700; color: var(--sub); }
 
+/* ── ②-1 달력 수기 매출 — 직접 입력·수정 (승인 시안 그대로) ── */
+.rv-cell.manual { background: #E6F7F3; border: 1.5px solid var(--mint-line2); }
+.rv-cell .rv-pen { position: absolute; top: 1px; right: 2px; width: 13px; height: 13px; border-radius: 50%; background: #FFFFFF; border: 1px solid var(--mint-line2); display: grid; place-items: center; font-size: 7.5px; line-height: 1; }
+.rv-cell .rv-add { font-size: 9px; line-height: 14px; font-weight: 800; color: #8FB8B0; border: 1px dashed var(--mint-line2); border-radius: 6px; padding: 0 3px; white-space: nowrap; letter-spacing: -.3px; }
+.rv-cell.sel { background: var(--accent); border-color: var(--accent); }
+.rv-cell.sel .rv-dn, .rv-cell.sel .rv-da { color: #fff; }
+.rv-cell.sel .rv-pen { border-color: #fff; }
+.rv-cell.sel .rv-add { color: #fff; border-color: rgba(255,255,255,.75); }
+.rv-ed { margin-top: 5px; padding-top: 5px; border-top: 1.5px dashed var(--mint-line2); }
+.rv-ed-l1 { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
+.rv-ed-date { font-size: 14px; font-weight: 900; letter-spacing: -.3px; white-space: nowrap; }
+.rv-ed-orig { margin-left: auto; font-size: 10px; font-weight: 800; color: var(--sub); white-space: nowrap; letter-spacing: -.2px; }
+.rv-ed-orig b { color: #3F7069; font-weight: 900; font-variant-numeric: tabular-nums; }
+.rv-ed-row { display: flex; align-items: center; gap: 6px; margin-top: 5px; }
+.rv-ed-field { flex: 1 1 auto; min-width: 0; height: 48px; border-radius: 12px; border: 2px solid var(--accent); background: #F4FBF9; display: flex; align-items: center; padding: 0 4px 0 11px; box-shadow: 0 0 0 3px rgba(15,157,138,.13); }
+.rv-ed-field input { flex: 1 1 auto; min-width: 0; width: 100%; border: 0; outline: 0; background: transparent; font-size: 24px; font-weight: 900; letter-spacing: -.5px; color: var(--v2-green-d); font-variant-numeric: tabular-nums; padding: 0; caret-color: var(--accent); }
+.rv-ed-field .unit { flex: 0 0 auto; font-size: 14px; font-weight: 900; color: var(--accent); padding: 0 4px 0 2px; }
+.rv-ed-btn { flex: 0 0 auto; height: 48px; border-radius: 12px; font-weight: 900; white-space: nowrap; display: inline-flex; align-items: center; justify-content: center; gap: 2px; padding: 0; cursor: pointer; }
+.rv-ed-restore { width: 62px; font-size: 12px; color: var(--v2-green-d); background: #F1FAF8; border: 1.5px solid var(--mint-line); }
+.rv-ed-save { width: 80px; font-size: 15.5px; letter-spacing: -.3px; color: #fff; background: linear-gradient(160deg, #22B8A2, #0F9D8A); border: 0; box-shadow: 0 6px 12px -8px rgba(10,130,112,.85), inset 0 1px 0 rgba(255,255,255,.3); }
+.rv-ed-btn:active { transform: translateY(1px); }
+.rv-ed-prev { margin-top: 3px; display: flex; align-items: baseline; gap: 4px; font-size: 10.5px; font-weight: 800; color: var(--sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rv-ed-prev b { color: var(--accent); font-weight: 900; font-variant-numeric: tabular-nums; }
+
 /* ── ③ 선택 날짜/기간 상세 ── */
 .rv-detail { padding: 7px 12px 8px; }
 .rv-d-head { display: flex; align-items: center; gap: 6px; min-width: 0; }
@@ -1008,6 +1032,15 @@ svg { display: block; }
 .rv-wk-row.on { background: var(--v2-gold-soft); border-radius: 9px; border-top-color: transparent; }
 .rv-wk-row.on .rv-wk-n, .rv-wk-row.on .rv-wk-a { color: var(--v2-gold-d); }
 .rv-wk-row.on .rv-wk-now { color: var(--v2-gold-d); background: rgba(168,123,34,.16); }
+/* 수기 반영 월·주차 표시 + ↺ 초기화 */
+.rv-wk-tag.man { color: var(--v2-green-d); background: var(--accent-soft); border-color: rgba(15,157,138,.24); }
+.rv-wk-reset { margin-left: auto; flex: 0 0 auto; appearance: none; cursor: pointer; height: 26px; padding: 0 10px; border-radius: 999px; border: 1.5px solid var(--mint-line); background: #F1FAF8; color: var(--v2-green-d); font-size: 10.5px; font-weight: 900; white-space: nowrap; letter-spacing: -.2px; }
+.rv-wk-reset:active { transform: translateY(1px); }
+.rv-wk-sub { margin-top: 1px; font-size: 10.5px; font-weight: 800; color: var(--sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rv-wk-sub b { color: var(--v2-green-d); font-weight: 900; font-variant-numeric: tabular-nums; }
+.rv-wk-flag { flex: 0 0 auto; font-size: 8.5px; font-weight: 900; color: var(--v2-green-d); background: var(--accent-soft); border-radius: 999px; padding: 1px 5px; white-space: nowrap; }
+.rv-wk-a .rv-wp { font-size: 9px; }
+.rv-wk-row.manual:not(.on) .rv-wk-a { color: var(--v2-green-d); }
 
 /* ── ⑤ 수수료 계산기 ── */
 .rv-fee-card { padding: 9px 13px 11px; }
@@ -1157,4 +1190,9 @@ button.snd-seg:focus-visible { outline: 2px solid var(--mint); outline-offset: -
   .rv-fee-sum { font-size: 10px; }
   .rv-fee-sum b { font-size: 12.5px; }
   .rv-sm-btn { font-size: 12.5px; min-height: 44px; padding: 8px 4px; }
+  .rv-ed-date { font-size: 13px; }
+  .rv-ed-orig { font-size: 9px; }
+  .rv-ed-field input { font-size: 21px; }
+  .rv-ed-restore { width: 56px; font-size: 11px; }
+  .rv-ed-save { width: 70px; font-size: 14px; }
 }

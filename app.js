@@ -1549,13 +1549,18 @@
     rangeFrom: '',
     rangeTo: '',
     openDays: {},
-    undo: []
+    undo: [],
+    editDay: '',
+    manual: null
   };
+  /* 달력 수기 매출 — 이 브라우저의 dream_unified_test_v1_manual_sales { "YYYY-MM-DD": Number(원) } */
+  RV.manual = lsGetRaw('manual_sales');
+  if (!RV.manual || typeof RV.manual !== 'object' || Object.prototype.toString.call(RV.manual) !== '[object Object]') RV.manual = {};
   function rvResetState() {
     RV.seller = 'all'; RV.month = ''; RV.selStart = null; RV.selEnd = null; RV.week = null;
     RV.menuOpen = false; RV.addOpen = false; RV.delOpen = false; RV.delConfirm = '';
     RV.oldOpen = false; RV.rangeOn = false; RV.rangeFrom = ''; RV.rangeTo = '';
-    RV.openDays = {}; RV.undo = [];
+    RV.openDays = {}; RV.undo = []; RV.editDay = '';
   }
   function rvPad2(n) { return (n < 10 ? '0' : '') + n; }
   function rvShortName(name) {
@@ -1617,6 +1622,27 @@
   }
   function rvSum(recs) { var s = 0; (recs || []).forEach(function (x) { s += amtOf(x); }); return s; }
   function rvAmt(ds, sid) { return rvSum(rvRecs(ds, sid)); }
+
+  /* ── 수기 매출 (달력에서 직접 입력·수정) — localStorage dream_unified_test_v1_manual_sales ──
+     형식 { "YYYY-MM-DD": Number(원) } · 그 날짜의 자동 집계 대신 사용 (전체 매출 · 드림 기본 셀러)
+     · 저장 즉시 주차별 합계 · 월 합계 · 수수료 계산기에 반영
+     · ↩ 복구(그 날짜) / ↶ 되돌리기 / ↺ 초기화(그 달 전체) 로 원래 자동 집계 복원 */
+  function rvManHas(ds) {
+    return !!(RV.manual && Object.prototype.hasOwnProperty.call(RV.manual, ds) && isFinite(Number(RV.manual[ds])));
+  }
+  function rvManVal(ds) { return rvManHas(ds) ? Number(RV.manual[ds]) : null; }
+  function rvManApplies(sid) { return sid === 'all' || sid === 's1'; }
+  function rvManSave() { lsSetRaw('manual_sales', RV.manual || {}); }
+  function rvManMonthKeys(ym) {
+    return Object.keys(RV.manual || {}).filter(function (ds) {
+      return /^\d{4}-\d{2}-\d{2}$/.test(ds) && ds.slice(0, 7) === ym && isFinite(Number(RV.manual[ds]));
+    }).sort();
+  }
+  function rvAmtEff(ds, sid) {
+    var m = rvManVal(ds);
+    if (m != null && rvManApplies(sid)) return m;
+    return rvAmt(ds, sid);
+  }
   function rvCustKey(x) {
     var fb = String((x && x.fb) || '').trim();
     if (fb && fb !== '-') return 'fb:' + fb.toLowerCase();
@@ -1706,10 +1732,16 @@
     var w = rvWeeksOf(ym)[wkIdx];
     if (!w) return 0;
     var s = 0;
-    w.cells.forEach(function (ds) { if (ds) s += rvAmt(ds, sid); });
+    w.cells.forEach(function (ds) { if (ds) s += rvAmtEff(ds, sid); });
     return s;
   }
   function rvMonthSum(ym, sid) {
+    var s = 0;
+    rvWeeksOf(ym).forEach(function (w) { w.cells.forEach(function (ds) { if (ds) s += rvAmtEff(ds, sid); }); });
+    return s;
+  }
+  /* 월 자동 집계 합계 (수기 반영 전) — 월 합계 카드의 `자동 X + 수기 Y` 에 쓴다 */
+  function rvMonthSumAuto(ym, sid) {
     var s = 0;
     Object.keys(RV.byDate || {}).forEach(function (ds) { if (ds.slice(0, 7) === ym) s += rvAmt(ds, sid); });
     return s;
@@ -1731,7 +1763,7 @@
   function rvFeeSnapshot() {
     var f = {};
     Object.keys(D.kv || {}).forEach(function (k) { if (k.indexOf('sb_fee_') === 0) f[k] = D.kv[k]; });
-    return JSON.stringify({ s: D.kv.sb_sellers || null, f: f });
+    return JSON.stringify({ s: D.kv.sb_sellers || null, f: f, m: RV.manual || {} });
   }
   function rvPushUndo() { RV.undo.push(rvFeeSnapshot()); if (RV.undo.length > 30) RV.undo.shift(); }
   function rvUndo() {
@@ -1740,8 +1772,9 @@
     D.kv.sb_sellers = snap.s || D.kv.sb_sellers;
     Object.keys(D.kv).forEach(function (k) { if (k.indexOf('sb_fee_') === 0) delete D.kv[k]; });
     Object.keys(snap.f || {}).forEach(function (k) { D.kv[k] = snap.f[k]; });
+    if (snap.m && typeof snap.m === 'object') { RV.manual = snap.m; rvManSave(); }
     save('kv');
-    RV.delConfirm = ''; RV.addOpen = false; RV.delOpen = false;
+    RV.delConfirm = ''; RV.addOpen = false; RV.delOpen = false; RV.editDay = '';
     render(); toast('↶ 되돌렸어요');
   }
 
@@ -1770,12 +1803,11 @@
     return html;
   }
 
-  /* ── 그리기: ② 월 달력 ── */
+  /* ── 그리기: ② 월 달력 (날짜를 누르면 그 자리에서 수기 매출 입력·수정) ── */
   function rvCalCard() {
     var ws = rvWeeksOf(RV.month), today = TODAY;
-    var lo = RV.selStart, hi = RV.selEnd || RV.selStart;
-    if (lo && hi && hi < lo) { var t0 = lo; lo = hi; hi = t0; }
     var wd = rvWdNames();
+    var sid = RV.seller, mApp = rvManApplies(sid);
     var html = '<section class="rv-card rv-cal-card" id="rvCalCard">';
     html += '<div class="rv-cal-head"><button type="button" class="rv-nav" id="rvPrevM" data-act="rvprev" aria-label="전달">◀</button><div class="rv-cal-title" id="rvCalTitle">' + esc(rvYearMonthLabel(RV.month)) + '</div><button type="button" class="rv-nav" id="rvNextM" data-act="rvnext" aria-label="다음달">▶</button></div>';
     html += '<div class="rv-cal-wd" id="rvWdRow">' + wd.map(function (w, i) { return '<span' + (i === 5 ? ' class="sat"' : i === 6 ? ' class="sun"' : '') + '>' + w + '</span>'; }).join('') + '</div>';
@@ -1787,14 +1819,87 @@
         if (k === 5) cls += ' sat';
         if (k === 6) cls += ' sun';
         if (ds === today) cls += ' today';
-        if (lo && ds >= lo && ds <= hi) cls += ' inrange';
-        if (lo && (ds === lo || ds === hi)) cls += ' sel';
-        var a = rvAmt(ds, RV.seller);
-        html += '<button type="button" class="' + cls + '" data-act="rvpick" data-date="' + ds + '"><span class="rv-dn">' + parts(ds).d + '</span><span class="rv-da">' + (a ? esc(rvShortAmt(a)) : '') + '</span></button>';
+        var man = mApp && rvManHas(ds);
+        var a = rvAmtEff(ds, sid);
+        if (man) cls += ' manual';
+        if (RV.editDay === ds) cls += ' sel';
+        html += '<button type="button" class="' + cls + '" data-act="rvedit" data-date="' + ds + '" aria-label="' + parts(ds).m + '월 ' + parts(ds).d + '일 매출 입력·수정">'
+          + (man ? '<span class="rv-pen">✏️</span>' : '')
+          + '<span class="rv-dn">' + parts(ds).d + '</span>'
+          + (a ? '<span class="rv-da">' + esc(rvShortAmt(a)) + '</span>'
+            : (mApp && ds <= today ? '<span class="rv-add">＋ 입력</span>' : '<span class="rv-da"></span>'))
+          + '</button>';
       });
     });
-    html += '</div><div class="rv-cal-hint" id="rvCalHint">날짜를 누르면 정산표 · 서로 다른 두 날짜를 누르면 기간 매출</div></section>';
+    html += '</div>';
+    html += rvEditorHTML();
+    html += '</section>';
     return html;
+  }
+
+  /* ── 인라인 수기 입력·수정 (달력 바로 아래 1줄) — 숫자 1칸 + ↩ 복구 + 저장 ── */
+  function rvEdPreview(v) {
+    var ds = RV.editDay, sid = RV.seller;
+    var cur = rvAmtEff(ds, sid);
+    var val = (v == null) ? cur : v;
+    return rvMonthSum(RV.month, sid) - cur + val;
+  }
+  function rvEditorHTML() {
+    var ds = RV.editDay;
+    if (!ds) return '';
+    var p = parts(ds);
+    var auto = rvAmt(ds, 'all');
+    var val = rvManHas(ds) ? rvManVal(ds) : auto;
+    var html = '<div class="rv-ed" id="rvEd">';
+    html += '<div class="rv-ed-l1"><span class="rv-ed-date">✏️ ' + p.m + '/' + p.d + ' (' + rvWdNames()[rvWd(ds)] + ') 매출</span>'
+      + '<span class="rv-ed-orig">' + (auto ? '원래 자동 집계 <b>' + money(auto) + '원</b>' : '원래 자동 집계 없음') + '</span></div>';
+    html += '<div class="rv-ed-row"><div class="rv-ed-field"><input id="rvEdInput" type="text" inputmode="numeric" autocomplete="off" value="' + (val ? money(val) : '') + '" placeholder="금액" aria-label="' + p.m + '/' + p.d + ' 매출 금액"><span class="unit">원</span></div>'
+      + '<button type="button" class="rv-ed-btn rv-ed-restore" data-act="rvedrestore">↩ 복구</button>'
+      + '<button type="button" class="rv-ed-btn rv-ed-save" data-act="rvedsave">저장</button></div>';
+    html += '<div class="rv-ed-prev">반영 후 ' + esc(rvMonthLabel(RV.month)) + ' 합계 <b id="rvEdPrev">' + money(rvEdPreview(val)) + '원</b></div>';
+    html += '</div>';
+    return html;
+  }
+  function rvEdInput(el) {
+    var raw = String(el.value || '').replace(/[^0-9]/g, '').slice(0, 12);
+    var v = raw ? parseInt(raw, 10) : 0;
+    el.value = raw ? money(v) : '';
+    var pv = document.getElementById('rvEdPrev');
+    if (pv) pv.textContent = money(rvEdPreview(raw ? v : null)) + '원';
+  }
+  function rvEdOpen(ds) {
+    if (!ds) return;
+    if (RV.editDay === ds) { RV.editDay = ''; render(); return; }
+    if (!rvManApplies(RV.seller)) { toast('수기 매출은 전체 매출에서 입력할 수 있어요'); return; }
+    RV.editDay = ds;
+    render();
+    setTimeout(function () {
+      var inp = document.getElementById('rvEdInput');
+      if (inp) { try { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); } catch (e) {} }
+    }, 30);
+  }
+  function rvEdSave() {
+    var ds = RV.editDay; if (!ds) return;
+    var inp = document.getElementById('rvEdInput');
+    var raw = String((inp && inp.value) || '').replace(/[^0-9]/g, '');
+    var v = raw ? parseInt(raw, 10) : 0;
+    if (!v) { toast('금액을 입력해 주세요'); if (inp) { try { inp.focus(); } catch (e) {} } return; }
+    var auto = rvAmt(ds, 'all');
+    rvPushUndo();
+    if (v === auto) delete RV.manual[ds]; else RV.manual[ds] = v;
+    rvManSave();
+    RV.editDay = '';
+    render();
+    toast(v === auto ? '자동 집계와 같아서 수기를 지웠어요' : '✏️ ' + parts(ds).m + '/' + parts(ds).d + ' 매출 ' + money(v) + '원 저장');
+  }
+  function rvEdRestore() {
+    var ds = RV.editDay; if (!ds) return;
+    var had = rvManHas(ds), auto = rvAmt(ds, 'all');
+    if (had) { rvPushUndo(); delete RV.manual[ds]; rvManSave(); }
+    RV.editDay = '';
+    render();
+    if (!had) { toast('바뀐 수기 입력이 없어요'); return; }
+    toast(auto ? '↩ 원래 자동 집계로 복구했어요' : '↩ 수기 입력을 지웠어요');
   }
 
   /* ── 그리기: ③ 선택 날짜/기간 상세 (안 고르면 안내 문구) ── */
@@ -1865,20 +1970,33 @@
     return html;
   }
 
-  /* ── 그리기: ④ 월 매출 + 1~5주차 ── */
+  /* ── 그리기: ④ 월 매출 + 1~5주차 (수기 반영 · 수기 주차 ✏️ 표시) ── */
   function rvWkCard() {
-    var total = rvMonthSum(RV.month, RV.seller);
+    var sid = RV.seller, mApp = rvManApplies(sid);
+    var total = rvMonthSum(RV.month, sid);
     var ws = rvWeeksOf(RV.month);
+    var mKeys = rvManMonthKeys(RV.month);
+    var manN = mApp ? mKeys.length : 0;
+    var autoTot = rvMonthSumAuto(RV.month, sid);
+    var hand = total - autoTot;
     var html = '<section class="rv-card rv-wk-card" id="rvWkCard">';
-    html += '<div class="rv-wk-top"><span class="rv-wk-ttl" id="rvWkTtl">' + esc(rvMonthLabel(RV.month)) + ' 매출</span><span class="rv-wk-tag' + (RV.seller === 'all' ? ' all' : '') + '" id="rvWkTag">' + esc(RV.seller === 'all' ? '전체' : rvShortName(rvSellerNameRaw(RV.seller))) + '</span></div>';
-    html += '<div class="rv-wk-total" id="rvWkTotal">' + money(total) + '<small>원</small></div><div class="rv-wk-list" id="rvWkList">';
+    html += '<div class="rv-wk-top"><span class="rv-wk-ttl" id="rvWkTtl">' + esc(rvMonthLabel(RV.month)) + ' 매출</span>'
+      + (manN ? '<span class="rv-wk-tag man" id="rvWkTag">자동 집계 + 수기 반영</span>'
+        : '<span class="rv-wk-tag' + (sid === 'all' ? ' all' : '') + '" id="rvWkTag">' + esc(sid === 'all' ? '전체' : rvShortName(rvSellerNameRaw(sid))) + '</span>')
+      + (mKeys.length ? '<button type="button" class="rv-wk-reset" id="rvManReset" data-act="rvmanreset" aria-label="수기 입력 초기화">↺ 초기화</button>' : '')
+      + '</div>';
+    html += '<div class="rv-wk-total" id="rvWkTotal">' + money(total) + '<small>원</small></div>';
+    if (manN) html += '<div class="rv-wk-sub" id="rvWkSub">자동 ' + money(autoTot) + ' + 수기 <b>' + (hand < 0 ? '-' : '+') + money(Math.abs(hand)) + '</b>원</div>';
+    html += '<div class="rv-wk-list" id="rvWkList">';
     ws.forEach(function (w, i) {
-      var v = rvWeekSum(RV.month, i, RV.seller);
+      var v = rvWeekSum(RV.month, i, sid);
       var isNow = w.cells.indexOf(TODAY) >= 0;
-      html += '<button type="button" class="rv-wk-row' + (i === RV.week ? ' on' : '') + (v ? '' : ' zero') + '" data-act="rvweek" data-wk="' + i + '">'
+      var wMan = manN && w.cells.some(function (ds) { return ds && rvManHas(ds); });
+      html += '<button type="button" class="rv-wk-row' + (i === RV.week ? ' on' : '') + (v ? '' : ' zero') + (wMan ? ' manual' : '') + '" data-act="rvweek" data-wk="' + i + '">'
         + '<span class="rv-wk-n">' + (i + 1) + '주차</span><span class="rv-wk-r">' + esc(rvRangeShort(w)) + '</span>'
+        + (wMan ? '<span class="rv-wk-flag">수기</span>' : '')
         + (isNow ? '<span class="rv-wk-now">이번 주</span>' : '')
-        + '<span class="rv-wk-a">' + (v ? money(v) : '—') + '</span></button>';
+        + '<span class="rv-wk-a">' + (v ? (wMan ? '<span class="rv-wp">✏️</span>' : '') + money(v) : '—') + '</span></button>';
     });
     html += '</div></section>';
     return html;
@@ -2070,7 +2188,7 @@
     html += headerHTML();
     html += '<div class="titlebar" style="min-height:24px"><span class="staff own">' + t('owner') + '</span><span class="muted" style="font-size:11.5px;font-weight:900">5. 매출·셀러</span><span class="testchip" style="margin-left:auto">🧪 테스트 사본</span></div>';
     html += '<div class="modebar"><div class="mtxt">🔓 <b>사장님 모드</b> — 매출 · 셀러 실적까지 보여요</div><button class="obtn" data-act="lockbtn">🔒 잠금</button></div>';
-    html += '<div class="rv" id="rvRoot">' + rvTodayCard() + rvCalCard() + rvDetailCard() + rvWkCard() + rvFeeCard() + rvOldFold() + '</div>';
+    html += '<div class="rv" id="rvRoot">' + rvTodayCard() + rvCalCard() + rvWkCard() + rvFeeCard() + rvOldFold() + '</div>';
     html += '<div style="height:96px"></div>';
     html += '<div class="botbar has-fix"><button class="bb-ghost' + (RV.undo.length ? '' : ' rv-undo-off') + '" data-act="rvundo">↶ 되돌리기</button><button class="bb-main bb-dark" data-act="sellerboard">📋 셀러 정산 보드</button></div>';
     return html;
@@ -2146,6 +2264,7 @@
     state.calMonth = { y: parts(TODAY).y, m: parts(TODAY).m };
     state.form = { no: '', tt: '', fb: '', amt: '', autoNo: true, seller: 's1' };
     state.t3 = { fb: '', text: '', cap: false };
+    RV.manual = {}; lsSetRaw('manual_sales', {});
     rvResetState();
     closeModal(); render(); toast('🧪 사본을 스냅샷 상태로 초기화했어요');
   }
@@ -2527,6 +2646,32 @@
         render(); break;
       }
       case 'rvundo': rvUndo(); break;
+      /* ── 달력 수기 매출 입력·수정·복구·초기화 ── */
+      case 'rvedit': rvEdOpen(el.getAttribute('data-date') || ''); break;
+      case 'rvedsave': rvEdSave(); break;
+      case 'rvedrestore': rvEdRestore(); break;
+      case 'rvmanreset': {
+        var rmk = rvManMonthKeys(RV.month);
+        if (!rmk.length) { toast('지울 수기 입력이 없어요'); break; }
+        var rml = rmk.map(function (ds) { return '<div class="kv"><span>' + esc(rvMD(ds) + ' (' + rvWdNames()[rvWd(ds)] + ')') + '</span><b>' + money(RV.manual[ds]) + '원</b></div>'; }).join('');
+        openSheet('↺ 수기 입력 초기화', '<div class="infobox">수기 입력·수정 ' + rmk.length + '건을 모두 지우고 드림정산 자동 매출만 남길까요?</div>'
+          + rml
+          + '<div class="split" style="margin-top:2px"><button type="button" class="bigbtn" style="flex:1 1 0;background:#F1FAF8;color:#0B7A66;border:1.5px solid var(--mint-line);box-shadow:none" data-act="closemodal">취소</button>'
+          + '<button type="button" class="bigbtn" style="flex:1 1 0" data-act="rvmanresetok">↺ 초기화</button></div>');
+        break;
+      }
+      case 'rvmanresetok': {
+        var rmk2 = rvManMonthKeys(RV.month);
+        if (!rmk2.length) { closeModal(); break; }
+        rvPushUndo();
+        rmk2.forEach(function (ds) { delete RV.manual[ds]; });
+        rvManSave();
+        RV.editDay = '';
+        closeModal();
+        render();
+        toast('↺ 수기 ' + rmk2.length + '건을 지우고 드림정산 자동 매출만 남겼어요');
+        break;
+      }
       /* ── 1번 고객표 발송 요약 박스(미전송·발송 완료) 클릭 ── */
       case 'sndsumunsent': {
         state.aiFilter = 'failed';
@@ -2604,6 +2749,7 @@
     if (el.getAttribute && el.getAttribute('data-rv-rate')) { rvFeeMath(); return; }
     if (!el.id) return;
     var id = el.id;
+    if (id === 'rvEdInput') { rvEdInput(el); return; }
     if (id === 'v2No') state.form.no = el.value;
     else if (id === 'v2Tt') state.form.tt = el.value;
     else if (id === 'v2Fb') state.form.fb = el.value;
@@ -2653,6 +2799,8 @@
     if (el && el.id === 'editInput' && (e.key === 'Enter' || e.key === 'Escape')) { e.preventDefault(); el.blur(); }
     if (el && el.id === 'pinIn' && e.key === 'Enter') { e.preventDefault(); pinAuth(); }
     if (el && el.id === 'rvAddName' && e.key === 'Enter') { e.preventDefault(); rvAddSeller(); }
+    if (el && el.id === 'rvEdInput' && e.key === 'Enter') { e.preventDefault(); rvEdSave(); }
+    if (el && el.id === 'rvEdInput' && (e.key === 'Escape' || e.key === 'Esc')) { e.preventDefault(); RV.editDay = ''; render(); }
     if (el && el.id === 't3text' && e.key === 'Enter' && e.ctrlKey) { e.preventDefault(); addParcel(); }
     if (state.zoom && (e.key === 'Escape' || e.key === 'Esc')) { e.preventDefault(); closeModal(); }
   });
